@@ -1,26 +1,19 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { useCart } from "../../context/useCart";
-
 import {
   getMenuById,
   getMenuVariants,
   getMenuAddons,
 } from "../../services/menuService";
 
+import "./MenuDetailPage.css";
+
 function MenuDetailPage() {
   const { slug, id } = useParams();
   const { addToCart } = useCart();
 
-  // =========================
-  // DATA MEJA
-  // =========================
-
   const [table, setTable] = useState(null);
-
-  // =========================
-  // DATA MENU
-  // =========================
 
   const [menu, setMenu] = useState(null);
   const [variants, setVariants] = useState([]);
@@ -33,16 +26,15 @@ function MenuDetailPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [variantError, setVariantError] = useState("");
 
   // =========================
-  // AMBIL DATA MEJA
+  // DATA MEJA
   // =========================
 
   useEffect(() => {
     try {
-      const savedTable = localStorage.getItem(
-        "restaurantTable"
-      );
+      const savedTable = localStorage.getItem("restaurantTable");
 
       if (!savedTable) {
         setTable(null);
@@ -58,12 +50,8 @@ function MenuDetailPage() {
         parsedTable;
 
       setTable(tableData);
-    } catch (error) {
-      console.error(
-        "Gagal membaca data meja:",
-        error
-      );
-
+    } catch (err) {
+      console.error("Gagal membaca data meja:", err);
       setTable(null);
     }
   }, []);
@@ -77,80 +65,46 @@ function MenuDetailPage() {
       try {
         setLoading(true);
         setError("");
+        setVariantError("");
 
-        const [
-          menuData,
-          variantData,
-          addonData,
-        ] = await Promise.all([
+        setMenu(null);
+        setVariants([]);
+        setSelectedVariant(null);
+        setAddons([]);
+        setSelectedAddons([]);
+        setQuantity(1);
+
+        const [menuData, variantData, addonData] = await Promise.all([
           getMenuById(id),
           getMenuVariants(id),
           getMenuAddons(id),
         ]);
 
-        console.log(
-          "Detail menu:",
-          menuData
-        );
+        console.log("Detail menu:", menuData);
+        console.log("Variant menu:", variantData);
+        console.log("Add-on menu:", addonData);
 
-        console.log(
-          "Variant menu:",
-          variantData
-        );
-
-        console.log(
-          "Add-on menu:",
-          addonData
-        );
-
-        // =========================
-        // DATA MENU
-        // =========================
-
-        const menuResult =
-          menuData?.data ||
-          menuData;
-
+        const menuResult = menuData?.data || menuData;
         setMenu(menuResult);
 
-        // =========================
-        // DATA VARIANT
-        // =========================
-
-        const variantResult =
-          Array.isArray(variantData)
-            ? variantData
-            : Array.isArray(
-                variantData?.data
-              )
-              ? variantData.data
-              : [];
+        const variantResult = Array.isArray(variantData)
+          ? variantData
+          : Array.isArray(variantData?.data)
+            ? variantData.data
+            : [];
 
         setVariants(variantResult);
 
-        // =========================
-        // DATA ADDON
-        // =========================
-
-        const addonResult =
-          Array.isArray(addonData)
-            ? addonData
-            : Array.isArray(
-                addonData?.data
-              )
-              ? addonData.data
-              : [];
+        const addonResult = Array.isArray(addonData)
+          ? addonData
+          : Array.isArray(addonData?.data)
+            ? addonData.data
+            : [];
 
         setAddons(addonResult);
       } catch (err) {
-        console.error(
-          "Gagal mengambil detail menu:",
-          err
-        );
-
-        setError(
-          "Gagal mengambil detail menu."
-        );
+        console.error("Gagal mengambil detail menu:", err);
+        setError("Gagal mengambil detail menu. Silakan coba lagi.");
       } finally {
         setLoading(false);
       }
@@ -158,6 +112,9 @@ function MenuDetailPage() {
 
     if (id) {
       fetchMenuDetail();
+    } else {
+      setLoading(false);
+      setError("Menu tidak ditemukan.");
     }
   }, [id]);
 
@@ -167,17 +124,16 @@ function MenuDetailPage() {
 
   if (loading) {
     return (
-      <div className="detail-loading">
-        <div className="spinner-border text-danger">
-          <span className="visually-hidden">
-            Loading...
-          </span>
-        </div>
+      <main className="detail-loading-screen">
+        <div className="detail-loading-content">
+          <div className="detail-loading-spinner">
+            <div className="detail-loading-logo">H</div>
+          </div>
 
-        <p>
-          Memuat detail menu...
-        </p>
-      </div>
+          <h1 className="detail-loading-brand">Hoshi Ramen</h1>
+          <p className="detail-loading-text">Memuat menu...</p>
+        </div>
+      </main>
     );
   }
 
@@ -187,465 +143,375 @@ function MenuDetailPage() {
 
   if (error) {
     return (
-      <div className="container py-5">
-        <div className="detail-error">
-          {error}
+      <main className="detail-error-screen">
+        <div className="detail-error-card">
+          <span className="detail-error-icon">!</span>
+          <h2>Oops, ada kendala</h2>
+          <p>{error}</p>
+
+          <Link to={`/menu/${slug}`} className="detail-error-button">
+            Kembali ke Menu
+          </Link>
         </div>
-      </div>
+      </main>
     );
   }
-
-  // =========================
-  // MENU TIDAK DITEMUKAN
-  // =========================
 
   if (!menu) {
     return (
-      <div className="container py-5">
-        <div className="detail-error">
-          Menu tidak ditemukan.
+      <main className="detail-error-screen">
+        <div className="detail-error-card">
+          <span className="detail-error-icon">!</span>
+          <h2>Menu Tidak Ditemukan</h2>
+          <p>Maaf, menu yang kamu cari tidak tersedia.</p>
+
+          <Link to={`/menu/${slug}`} className="detail-error-button">
+            Kembali ke Menu
+          </Link>
         </div>
-      </div>
+      </main>
     );
   }
 
   // =========================
-  // HARGA
+  // PERHITUNGAN HARGA
   // =========================
 
-  const menuPrice =
-    Number(menu.price) || 0;
+  const menuPrice = Number(menu.price) || 0;
 
-  const variantPrice =
-    selectedVariant
-      ? Number(selectedVariant.price) || 0
-      : 0;
+  const variantPrice = selectedVariant
+    ? Number(selectedVariant.price) || 0
+    : 0;
 
-  const addonPrice =
-    selectedAddons.reduce(
-      (total, addon) =>
-        total +
-        (Number(addon.price) || 0),
-      0
-    );
+  const addonPrice = selectedAddons.reduce(
+    (total, addon) => total + (Number(addon.price) || 0),
+    0
+  );
 
-  const unitPrice =
-    menuPrice +
-    variantPrice +
-    addonPrice;
-
-  const totalPrice =
-    unitPrice * quantity;
+  const unitPrice = menuPrice + variantPrice + addonPrice;
+  const totalPrice = unitPrice * quantity;
 
   // =========================
-  // ADD TO CART
+  // PILIH VARIANT
   // =========================
 
-  const handleAddToCart = () => {
-    const cartItem = {
-      menuId: menu.id,
-
-      restaurantId:
-        menu.restaurant_id,
-
-      name: menu.name,
-
-      price: menuPrice,
-
-      variant: selectedVariant,
-
-      addons: selectedAddons,
-
-      quantity: quantity,
-
-      totalPrice: totalPrice,
-    };
-
-    console.log(
-      "Menu yang ditambahkan ke cart:",
-      cartItem
-    );
-
-    addToCart(cartItem);
-
-    alert(
-      "Menu berhasil ditambahkan ke keranjang!"
-    );
+  const handleVariantChange = (variant) => {
+    setSelectedVariant(variant);
+    setVariantError("");
   };
 
   // =========================
-  // ADDON TOGGLE
+  // PILIH ADDON
   // =========================
 
-  const handleAddonChange = (
-    addon,
-    checked
-  ) => {
+  const handleAddonChange = (addon, checked) => {
     if (checked) {
-      setSelectedAddons(
-        (currentAddons) => [
-          ...currentAddons,
-          addon,
-        ]
-      );
+      setSelectedAddons((currentAddons) => {
+        const alreadySelected = currentAddons.some(
+          (item) => item.id === addon.id
+        );
+
+        if (alreadySelected) return currentAddons;
+
+        return [...currentAddons, addon];
+      });
     } else {
-      setSelectedAddons(
-        (currentAddons) =>
-          currentAddons.filter(
-            (item) =>
-              item.id !== addon.id
-          )
+      setSelectedAddons((currentAddons) =>
+        currentAddons.filter((item) => item.id !== addon.id)
       );
     }
   };
 
   // =========================
-  // RETURN KE MENU RESTORAN
+  // TAMBAH KE KERANJANG
+  // =========================
+
+  const handleAddToCart = () => {
+    if (variants.length > 0 && !selectedVariant) {
+      setVariantError("Silakan pilih variant terlebih dahulu.");
+      return;
+    }
+
+    const cartItem = {
+      menuId: menu.id,
+      restaurantId: menu.restaurant_id,
+      name: menu.name,
+      price: menuPrice,
+      variant: selectedVariant,
+      addons: selectedAddons,
+      quantity: quantity,
+      totalPrice: totalPrice,
+    };
+
+    console.log("Menu yang ditambahkan ke cart:", cartItem);
+
+    addToCart(cartItem);
+
+    alert("Menu berhasil ditambahkan ke keranjang!");
+  };
+
+  // =========================
+  // LINK KEMBALI
   // =========================
 
   const menuBackLink = table?.code
-    ? `/menu/${slug}?table=${table.code}`
+    ? `/menu/${slug}?table=${encodeURIComponent(table.code)}`
     : `/menu/${slug}`;
-
-  // =========================
-  // RENDER
-  // =========================
 
   return (
     <main className="detail-page">
+      {/* HEADER */}
+      <header className="detail-header">
+        <div className="detail-header-inner">
+          <Link to={menuBackLink} className="detail-brand">
+            <span className="detail-brand-logo">H</span>
 
-      {/* =========================
-          HEADER
-          ========================== */}
-
-      <div className="detail-top">
-        <div className="container">
-
-          <Link
-            to={menuBackLink}
-            className="detail-back"
-          >
-            ← Kembali ke menu
+            <span className="detail-brand-name">
+              Hoshi <strong>Ramen</strong>
+            </span>
           </Link>
 
+          <Link to={menuBackLink} className="detail-back">
+            <span>←</span>
+            Kembali ke Menu
+          </Link>
         </div>
-      </div>
+      </header>
 
-      {/* =========================
-          DETAIL CONTENT
-          ========================== */}
-
-      <div className="container detail-container">
+      {/* KONTEN DETAIL */}
+      <div className="detail-container">
+        <div className="detail-breadcrumb">
+          <Link to={menuBackLink}>Menu</Link>
+          <span>/</span>
+          <span>{menu.name}</span>
+        </div>
 
         <div className="detail-layout">
+          {/* GAMBAR MENU */}
+          <div className="detail-image-column">
+            <div className="detail-image-wrapper">
+              {menu.image_url ? (
+                <img
+                  src={menu.image_url}
+                  alt={menu.name}
+                  className="detail-image"
+                />
+              ) : (
+                <div className="detail-image-placeholder">
+                  <span>🍜</span>
+                  <p>Foto Menu</p>
+                </div>
+              )}
 
-          {/* =========================
-              FOTO
-              ========================== */}
-
-          <div className="detail-image-wrapper">
-
-            {menu.image_url ? (
-              <img
-                src={menu.image_url}
-                alt={menu.name}
-                className="detail-image"
-              />
-            ) : (
-              <div className="detail-image-placeholder">
-
-                <span>
-                  🍜
-                </span>
-
-                <p>
-                  Foto Menu
-                </p>
-
+              <div className="detail-image-tag">
+                Hoshi Ramen
               </div>
-            )}
-
+            </div>
           </div>
 
-          {/* =========================
-              INFORMASI
-              ========================== */}
-
+          {/* INFORMASI MENU */}
           <div className="detail-info">
+            <div className="detail-heading">
+              <span className="detail-label">HOSHI RAMEN MENU</span>
 
-            <p className="detail-label">
-              MENU
-            </p>
+              <h1 className="detail-title">{menu.name}</h1>
 
-            <h1 className="detail-title">
-              {menu.name}
-            </h1>
+              <p className="detail-description">
+                {menu.description || "Menu lezat pilihan kami."}
+              </p>
 
-            <p className="detail-description">
-              {menu.description ||
-                "Menu lezat pilihan kami."}
-            </p>
-
-            <div className="detail-price">
-              Rp{" "}
-              {menuPrice.toLocaleString(
-                "id-ID"
-              )}
+              <div className="detail-price">
+                <span>Harga mulai dari</span>
+                <strong>
+                  Rp {menuPrice.toLocaleString("id-ID")}
+                </strong>
+              </div>
             </div>
 
-            {/* =========================
-                VARIANT
-                ========================== */}
+            <div className="detail-options">
+              {/* VARIANT */}
+              {variants.length > 0 && (
+                <section className="detail-section">
+                  <div className="detail-section-title">
+                    <div>
+                      <h2>Pilih Variant</h2>
+                      <p>Pilih salah satu variant yang tersedia</p>
+                    </div>
 
-            {variants.length > 0 && (
-              <section className="detail-section">
+                    <span className="detail-required">Wajib pilih</span>
+                  </div>
 
-                <div className="detail-section-title">
-
-                  <h2>
-                    Pilih Variant
-                  </h2>
-
-                  <span>
-                    Wajib pilih
-                  </span>
-
-                </div>
-
-                <div className="variant-list">
-
-                  {variants.map(
-                    (variant) => (
-                      <button
-                        type="button"
-                        key={variant.id}
-                        className={`variant-item ${
-                          selectedVariant?.id ===
-                          variant.id
-                            ? "selected"
-                            : ""
-                        }`}
-                        onClick={() =>
-                          setSelectedVariant(
-                            variant
-                          )
-                        }
-                      >
-
-                        <div className="variant-radio">
-                          <span />
-                        </div>
-
-                        <div className="variant-info">
-
-                          <span className="variant-name">
-                            {variant.name}
-                          </span>
-
-                          <span className="variant-price">
-                            {Number(
-                              variant.price
-                            ) > 0
-                              ? `+ Rp ${Number(
-                                  variant.price
-                                ).toLocaleString(
-                                  "id-ID"
-                                )}`
-                              : "Gratis"}
-                          </span>
-
-                        </div>
-
-                      </button>
-                    )
-                  )}
-
-                </div>
-
-              </section>
-            )}
-
-            {/* =========================
-                ADD-ON
-                ========================== */}
-
-            {addons.length > 0 && (
-              <section className="detail-section">
-
-                <div className="detail-section-title">
-
-                  <h2>
-                    Tambahan
-                  </h2>
-
-                  <span>
-                    Opsional
-                  </span>
-
-                </div>
-
-                <div className="addon-list">
-
-                  {addons.map(
-                    (addon) => {
+                  <div className="variant-list">
+                    {variants.map((variant) => {
                       const isSelected =
-                        selectedAddons.some(
-                          (item) =>
-                            item.id ===
-                            addon.id
-                        );
+                        selectedVariant?.id === variant.id;
+
+                      const price = Number(variant.price) || 0;
+
+                      return (
+                        <button
+                          type="button"
+                          key={variant.id}
+                          className={`variant-item ${
+                            isSelected ? "selected" : ""
+                          }`}
+                          onClick={() => handleVariantChange(variant)}
+                        >
+                          <span className="variant-radio">
+                            {isSelected && (
+                              <span className="variant-radio-dot" />
+                            )}
+                          </span>
+
+                          <span className="variant-info">
+                            <strong>{variant.name}</strong>
+                            <small>
+                              {price > 0
+                                ? `+ Rp ${price.toLocaleString("id-ID")}`
+                                : "Gratis"}
+                            </small>
+                          </span>
+
+                          {isSelected && (
+                            <span className="variant-selected-icon">
+                              ✓
+                            </span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {variantError && (
+                    <p className="detail-validation-error">
+                      {variantError}
+                    </p>
+                  )}
+                </section>
+              )}
+
+              {/* ADDON */}
+              {addons.length > 0 && (
+                <section className="detail-section">
+                  <div className="detail-section-title">
+                    <div>
+                      <h2>Tambahan</h2>
+                      <p>Tambahkan topping sesuai selera</p>
+                    </div>
+
+                    <span className="detail-optional">Opsional</span>
+                  </div>
+
+                  <div className="addon-list">
+                    {addons.map((addon) => {
+                      const isSelected = selectedAddons.some(
+                        (item) => item.id === addon.id
+                      );
 
                       return (
                         <label
                           key={addon.id}
                           className={`addon-item ${
-                            isSelected
-                              ? "selected"
-                              : ""
+                            isSelected ? "selected" : ""
                           }`}
                         >
-
                           <input
                             type="checkbox"
                             checked={isSelected}
                             onChange={(e) =>
-                              handleAddonChange(
-                                addon,
-                                e.target.checked
-                              )
+                              handleAddonChange(addon, e.target.checked)
                             }
                           />
 
                           <span className="addon-check">
-                            ✓
+                            {isSelected && "✓"}
                           </span>
 
                           <span className="addon-info">
-
-                            <span className="addon-name">
-                              {addon.name}
-                            </span>
-
-                            <span className="addon-price">
+                            <strong>{addon.name}</strong>
+                            <small>
                               + Rp{" "}
-                              {Number(
-                                addon.price
-                              ).toLocaleString(
+                              {(Number(addon.price) || 0).toLocaleString(
                                 "id-ID"
                               )}
-                            </span>
-
+                            </small>
                           </span>
-
                         </label>
                       );
-                    }
-                  )}
+                    })}
+                  </div>
+                </section>
+              )}
 
+              {/* JUMLAH */}
+              <section className="detail-section detail-quantity-section">
+                <div className="detail-section-title">
+                  <div>
+                    <h2>Jumlah Pesanan</h2>
+                    <p>Atur jumlah menu yang ingin dipesan</p>
+                  </div>
                 </div>
 
+                <div className="quantity-control">
+                  <button
+                    type="button"
+                    aria-label="Kurangi jumlah"
+                    disabled={quantity <= 1}
+                    onClick={() =>
+                      setQuantity((current) => Math.max(1, current - 1))
+                    }
+                  >
+                    −
+                  </button>
+
+                  <span>{quantity}</span>
+
+                  <button
+                    type="button"
+                    aria-label="Tambah jumlah"
+                    onClick={() =>
+                      setQuantity((current) => current + 1)
+                    }
+                  >
+                    +
+                  </button>
+                </div>
               </section>
-            )}
+            </div>
 
-            {/* =========================
-                JUMLAH
-                ========================== */}
-
-            <section className="detail-section">
-
-              <div className="detail-section-title">
-
-                <h2>
-                  Jumlah
-                </h2>
-
-              </div>
-
-              <div className="quantity-control">
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setQuantity(
-                      Math.max(
-                        1,
-                        quantity - 1
-                      )
-                    )
-                  }
-                >
-                  −
-                </button>
-
-                <span>
-                  {quantity}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setQuantity(
-                      quantity + 1
-                    )
-                  }
-                >
-                  +
-                </button>
-
-              </div>
-
-            </section>
-
-            {/* =========================
-                TOTAL
-                ========================== */}
-
+            {/* RINGKASAN TOTAL */}
             <div className="detail-total">
-
-              <div>
-
-                <span>
-                  Total
-                </span>
-
+              <div className="detail-total-info">
+                <span>Total Pesanan</span>
                 <small>
-                  {quantity} item
-                  {quantity > 1
-                    ? "s"
-                    : ""}
+                  {quantity} item{quantity > 1 ? "s" : ""}
                 </small>
-
               </div>
 
               <strong>
-                Rp{" "}
-                {totalPrice.toLocaleString(
-                  "id-ID"
-                )}
+                Rp {totalPrice.toLocaleString("id-ID")}
               </strong>
-
             </div>
 
-            {/* =========================
-                BUTTON CART
-                ========================== */}
-
+            {/* TOMBOL KERANJANG */}
             <button
               type="button"
               className="detail-cart-button"
-              onClick={
-                handleAddToCart
-              }
+              onClick={handleAddToCart}
             >
-              🛒 Tambah ke Keranjang
+              <span className="detail-cart-icon">＋</span>
+              <span>Tambah ke Keranjang</span>
+              <span className="detail-cart-price">
+                Rp {totalPrice.toLocaleString("id-ID")}
+              </span>
             </button>
 
+            <p className="detail-note">
+              Pastikan pilihan menu dan jumlah pesanan sudah sesuai.
+            </p>
           </div>
-
         </div>
-
       </div>
-
     </main>
   );
 }

@@ -1,6 +1,7 @@
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useCart } from '../../context/useCart';
 import { useEffect, useState } from 'react';
+import "./CartPage.css";
 
 function CartPage() {
   const {
