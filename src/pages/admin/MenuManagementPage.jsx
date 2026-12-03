@@ -10,74 +10,425 @@ import {
 
 import { getAdminCategories } from "../../services/categoryService";
 import { useAdminProfile } from "../../context/AdminProfileContext";
+import "./MenuManagementPage.css";
+
+// =========================================================
+// ICON
+// =========================================================
+
+function MenuIcon({ type, size = 20 }) {
+  const common = {
+    width: size,
+    height: size,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round",
+    strokeLinejoin: "round",
+  };
+
+  const paths = {
+    menu: (
+      <>
+        <path d="M4 7h16M4 12h16M4 17h16" />
+      </>
+    ),
+    check: <path d="m5 12 4 4L19 6" />,
+    warning: (
+      <>
+        <path d="M12 3 2.8 20h18.4L12 3Z" />
+        <path d="M12 9v4m0 3h.01" />
+      </>
+    ),
+    category: (
+      <>
+        <rect x="3" y="3" width="7" height="7" rx="1.5" />
+        <rect x="14" y="3" width="7" height="7" rx="1.5" />
+        <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        <rect x="14" y="14" width="7" height="7" rx="1.5" />
+      </>
+    ),
+    search: (
+      <>
+        <circle cx="11" cy="11" r="7" />
+        <path d="m20 20-4-4" />
+      </>
+    ),
+    edit: (
+      <>
+        <path d="m15 5 4 4M4 20l4-.8L19 8a2.1 2.1 0 0 0-3-3L5 16l-1 4Z" />
+      </>
+    ),
+    trash: (
+      <>
+        <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6" />
+        <path d="M10 11v5m4-5v5" />
+      </>
+    ),
+    close: <path d="m18 6-12 12M6 6l12 12" />,
+    image: (
+      <>
+        <rect x="3" y="3" width="18" height="18" rx="2" />
+        <circle cx="8.5" cy="8.5" r="1.5" />
+        <path d="m21 15-5-5L5 21" />
+      </>
+    ),
+  };
+
+  return <svg {...common}>{paths[type]}</svg>;
+}
+
+// =========================================================
+// MODAL FORM TAMBAH / EDIT MENU
+// =========================================================
+
+function MenuFormModal({
+  mode,
+  formData,
+  categories,
+  restaurantName,
+  saving,
+  formError,
+  currentImage,
+  onChange,
+  onClose,
+  onSubmit,
+}) {
+  const isEdit = mode === "edit";
+  const prefix = isEdit ? "edit_" : "";
+  const [imagePreview, setImagePreview] = useState("");
+
+  useEffect(() => {
+    if (!formData.image) {
+      setImagePreview("");
+      return;
+    }
+
+    const previewUrl = URL.createObjectURL(formData.image);
+    setImagePreview(previewUrl);
+
+    return () => URL.revokeObjectURL(previewUrl);
+  }, [formData.image]);
+
+  return (
+    <div
+      className="mm-modal-overlay"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget && !saving) {
+          onClose();
+        }
+      }}
+    >
+      <div className="mm-modal">
+        <div className="mm-modal-header">
+          <div>
+            <span className="mm-eyebrow">
+              {isEdit ? "UPDATE MENU" : "NEW MENU"}
+            </span>
+
+            <h2>{isEdit ? "Edit Menu" : "Tambah Menu"}</h2>
+
+            <p>
+              {isEdit
+                ? "Perbarui informasi menu yang kamu pilih."
+                : "Lengkapi informasi untuk menambahkan menu baru."}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            className="mm-close-button"
+            onClick={onClose}
+            disabled={saving}
+            aria-label="Tutup modal"
+          >
+            <MenuIcon type="close" />
+          </button>
+        </div>
+
+        {formError && (
+          <div className="mm-form-error">
+            <MenuIcon type="warning" size={18} />
+            <span>{formError}</span>
+          </div>
+        )}
+
+        <form className="mm-form" onSubmit={onSubmit}>
+          <div className="mm-form-section">
+            <div className="mm-form-section-heading">
+              <span className="mm-section-number">01</span>
+              <div>
+                <h3>Informasi Menu</h3>
+                <p>Masukkan identitas dan kategori menu.</p>
+              </div>
+            </div>
+
+            <div className="mm-form-grid">
+              <div className="mm-field mm-field-full">
+                <label htmlFor={`${prefix}restaurant_id`}>
+                  Restaurant <span>*</span>
+                </label>
+                <input
+                  id={`${prefix}restaurant_id`}
+                  type="text"
+                  value={restaurantName || "Restaurant belum ditemukan"}
+                  disabled
+                />
+                <small>Menu akan disimpan pada restaurant yang sedang aktif.</small>
+              </div>
+
+              <div className="mm-field">
+                <label htmlFor={`${prefix}category_id`}>
+                  Kategori <span>*</span>
+                </label>
+                <select
+                  id={`${prefix}category_id`}
+                  name="category_id"
+                  value={formData.category_id}
+                  onChange={onChange}
+                  disabled={saving}
+                  required
+                >
+                  <option value="">Pilih kategori</option>
+                  {categories.map((category) => (
+                    <option key={category.id} value={category.id}>
+                      {category.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="mm-field">
+                <label htmlFor={`${prefix}name`}>
+                  Nama Menu <span>*</span>
+                </label>
+                <input
+                  id={`${prefix}name`}
+                  type="text"
+                  name="name"
+                  value={formData.name}
+                  onChange={onChange}
+                  placeholder="Contoh: Ramen Original"
+                  disabled={saving}
+                  required
+                />
+              </div>
+
+              <div className="mm-field mm-field-full">
+                <label htmlFor={`${prefix}slug`}>Slug</label>
+                <input
+                  id={`${prefix}slug`}
+                  type="text"
+                  name="slug"
+                  value={formData.slug}
+                  onChange={onChange}
+                  placeholder="ramen-original"
+                  disabled={saving}
+                />
+                <small>Slug otomatis mengikuti nama menu, tetapi tetap bisa diedit.</small>
+              </div>
+
+              <div className="mm-field mm-field-full">
+                <label htmlFor={`${prefix}description`}>Deskripsi</label>
+                <textarea
+                  id={`${prefix}description`}
+                  name="description"
+                  value={formData.description}
+                  onChange={onChange}
+                  placeholder="Ceritakan bahan atau keunikan menu..."
+                  rows={4}
+                  disabled={saving}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="mm-form-section">
+            <div className="mm-form-section-heading">
+              <span className="mm-section-number">02</span>
+              <div>
+                <h3>Harga dan Tampilan</h3>
+                <p>Atur harga, urutan, dan foto menu.</p>
+              </div>
+            </div>
+
+            <div className="mm-form-grid">
+              <div className="mm-field">
+                <label htmlFor={`${prefix}price`}>
+                  Harga <span>*</span>
+                </label>
+                <div className="mm-price-input">
+                  <span>Rp</span>
+                  <input
+                    id={`${prefix}price`}
+                    type="number"
+                    name="price"
+                    value={formData.price}
+                    onChange={onChange}
+                    placeholder="25000"
+                    min="0"
+                    disabled={saving}
+                    required
+                  />
+                </div>
+              </div>
+
+              <div className="mm-field">
+                <label htmlFor={`${prefix}sort_order`}>Urutan Tampilan</label>
+                <input
+                  id={`${prefix}sort_order`}
+                  type="number"
+                  name="sort_order"
+                  value={formData.sort_order}
+                  onChange={onChange}
+                  min="0"
+                  disabled={saving}
+                />
+              </div>
+
+              <div className="mm-field mm-field-full">
+                <label>Foto Menu</label>
+
+                <label className="mm-upload-area">
+                  <input
+                    type="file"
+                    name="image"
+                    accept="image/*"
+                    onChange={onChange}
+                    disabled={saving}
+                  />
+
+                  <span className="mm-upload-icon">
+                    <MenuIcon type="image" size={25} />
+                  </span>
+
+                  <span className="mm-upload-title">
+                    {formData.image
+                      ? "Ganti foto yang dipilih"
+                      : "Pilih foto menu"}
+                  </span>
+
+                  <span className="mm-upload-description">
+                    Klik untuk memilih gambar dari perangkat
+                  </span>
+                </label>
+
+                {(imagePreview || currentImage) && (
+                  <div className="mm-image-preview">
+                    <img
+                      src={imagePreview || currentImage}
+                      alt="Preview menu"
+                    />
+                    <div>
+                      <strong>
+                        {imagePreview ? "Foto baru" : "Foto saat ini"}
+                      </strong>
+                      <span>
+                        {formData.image?.name || "Foto menu tersimpan"}
+                      </span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <div className="mm-availability-box">
+            <div className="mm-availability-copy">
+              <strong>Status ketersediaan</strong>
+              <span>Aktifkan jika menu dapat dipesan pelanggan.</span>
+            </div>
+
+            <label className="mm-switch">
+              <input
+                type="checkbox"
+                name="is_available"
+                checked={Boolean(formData.is_available)}
+                onChange={onChange}
+                disabled={saving}
+              />
+              <span className="mm-switch-slider"></span>
+            </label>
+          </div>
+
+          <div className="mm-modal-footer">
+            <button
+              type="button"
+              className="mm-button mm-button-light"
+              onClick={onClose}
+              disabled={saving}
+            >
+              Batal
+            </button>
+
+            <button
+              type="submit"
+              className="mm-button mm-button-primary"
+              disabled={saving}
+            >
+              {saving ? (
+                <>
+                  <span className="mm-button-spinner"></span>
+                  Menyimpan...
+                </>
+              ) : (
+                isEdit ? "Simpan Perubahan" : "＋ Tambah Menu"
+              )}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+// =========================================================
+// MAIN PAGE
+// =========================================================
 
 function MenuManagementPage() {
-  // =========================================================
-  // ADMIN PROFILE / RESTAURANT AKTIF
-  // =========================================================
-
   const { profile } = useAdminProfile();
 
-  const activeRestaurant =
-    profile?.restaurant || null;
+  const activeRestaurant = profile?.restaurant || null;
 
   const activeRestaurantId =
     activeRestaurant?.id ||
     (() => {
-      const savedAdminUser =
-        localStorage.getItem("adminUser");
+      const savedAdminUser = localStorage.getItem("adminUser");
 
       if (savedAdminUser) {
         try {
-          const parsedAdminUser =
-            JSON.parse(savedAdminUser);
-
-          return parsedAdminUser?.restaurant_id || null;
+          return JSON.parse(savedAdminUser)?.restaurant_id || null;
         } catch (error) {
-          console.error(
-            "Gagal membaca adminUser:",
-            error
-          );
+          console.error("Gagal membaca adminUser:", error);
         }
       }
 
       return null;
     })();
 
-  // =========================================================
-  // DATA
-  // =========================================================
-
   const [menus, setMenus] = useState([]);
   const [categories, setCategories] = useState([]);
-
-  // =========================================================
-  // FILTER
-  // =========================================================
 
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
 
-  // =========================================================
-  // LOADING & ERROR
-  // =========================================================
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // =========================================================
-  // TAMBAH MENU
-  // =========================================================
-
-  const [showCreateModal, setShowCreateModal] =
-    useState(false);
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [editingMenu, setEditingMenu] = useState(null);
+  const [deletingMenu, setDeletingMenu] = useState(null);
 
   const [saving, setSaving] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [formError, setFormError] = useState("");
 
-  const [formData, setFormData] = useState({
-    restaurant_id: "",
+  const initialFormData = {
+    restaurant_id: activeRestaurantId || "",
     category_id: "",
     name: "",
     slug: "",
@@ -86,66 +437,37 @@ function MenuManagementPage() {
     image: null,
     is_available: true,
     sort_order: 0,
-  });
+  };
 
-  // =========================================================
-  // EDIT MENU
-  // =========================================================
-
-  const [showEditModal, setShowEditModal] =
-    useState(false);
-
-  const [editingMenu, setEditingMenu] =
-    useState(null);
-
-  const [editFormData, setEditFormData] = useState({
-    restaurant_id: "",
-    category_id: "",
-    name: "",
-    slug: "",
-    description: "",
-    price: "",
-    image: null,
-    is_available: true,
-    sort_order: 0,
-  });
+  const [formData, setFormData] = useState(initialFormData);
+  const [editFormData, setEditFormData] = useState(initialFormData);
 
   // =========================================================
   // LOAD DATA
   // =========================================================
-
-  useEffect(() => {
-    loadData();
-  }, []);
 
   const loadData = async () => {
     try {
       setLoading(true);
       setError("");
 
-      const [
-        menuResponse,
-        categoryResponse,
-      ] = await Promise.all([
+      const [menuResponse, categoryResponse] = await Promise.all([
         getAdminMenus(),
         getAdminCategories(),
       ]);
 
-      const menuData =
-        Array.isArray(menuResponse)
-          ? menuResponse
-          : menuResponse?.data || [];
+      const menuData = Array.isArray(menuResponse)
+        ? menuResponse
+        : menuResponse?.data || [];
 
-      const categoryData =
-        Array.isArray(categoryResponse)
-          ? categoryResponse
-          : categoryResponse?.data || [];
+      const categoryData = Array.isArray(categoryResponse)
+        ? categoryResponse
+        : categoryResponse?.data || [];
 
       setMenus(menuData);
       setCategories(categoryData);
     } catch (err) {
       console.error(err);
-
       setError(
         err.response?.data?.message ||
           "Gagal mengambil data menu. Pastikan backend Laravel sedang berjalan."
@@ -155,72 +477,56 @@ function MenuManagementPage() {
     }
   };
 
+  useEffect(() => {
+    loadData();
+  }, []);
+
   // =========================================================
-  // DATA RESTAURANT AKTIF
+  // RESTAURANT FILTER
   // =========================================================
 
   const restaurantMenus = useMemo(() => {
-    if (!activeRestaurantId) {
-      return menus;
-    }
+    if (!activeRestaurantId) return menus;
 
     return menus.filter((menu) => {
-      const menuRestaurantId =
-        menu.restaurant_id ||
-        menu.restaurant?.id;
+      const restaurantId =
+        menu.restaurant_id || menu.restaurant?.id;
 
-      return (
-        String(menuRestaurantId) ===
-        String(activeRestaurantId)
-      );
+      return String(restaurantId) === String(activeRestaurantId);
     });
   }, [menus, activeRestaurantId]);
 
   const restaurantCategories = useMemo(() => {
-    if (!activeRestaurantId) {
-      return categories;
-    }
+    if (!activeRestaurantId) return categories;
 
     return categories.filter((category) => {
-      const categoryRestaurantId =
-        category.restaurant_id ||
-        category.restaurant?.id;
+      const restaurantId =
+        category.restaurant_id || category.restaurant?.id;
 
-      return (
-        String(categoryRestaurantId) ===
-        String(activeRestaurantId)
-      );
+      return String(restaurantId) === String(activeRestaurantId);
     });
   }, [categories, activeRestaurantId]);
 
   // =========================================================
-  // HELPER
+  // HELPERS
   // =========================================================
 
   const getCategoryName = (menu) => {
-    if (menu.category?.name) {
-      return menu.category.name;
-    }
+    if (menu.category?.name) return menu.category.name;
 
-    const category =
-      restaurantCategories.find(
-        (item) =>
-          String(item.id) ===
-          String(menu.category_id)
-      );
+    const category = restaurantCategories.find(
+      (item) => String(item.id) === String(menu.category_id)
+    );
 
     return category?.name || "-";
   };
 
   const getRestaurantName = (menu) => {
-    if (menu.restaurant?.name) {
-      return menu.restaurant.name;
-    }
+    if (menu.restaurant?.name) return menu.restaurant.name;
 
     if (
       activeRestaurant &&
-      String(menu.restaurant_id) ===
-        String(activeRestaurant.id)
+      String(menu.restaurant_id) === String(activeRestaurant.id)
     ) {
       return activeRestaurant.name;
     }
@@ -228,10 +534,16 @@ function MenuManagementPage() {
     return "-";
   };
 
-  const formatPrice = (price) => {
-    return new Intl.NumberFormat("id-ID").format(
-      price || 0
+  const isMenuAvailable = (menu) => {
+    return (
+      menu.is_available === true ||
+      menu.is_available === 1 ||
+      menu.is_available === "1"
     );
+  };
+
+  const formatPrice = (price) => {
+    return new Intl.NumberFormat("id-ID").format(Number(price) || 0);
   };
 
   const createSlug = (text) => {
@@ -249,38 +561,27 @@ function MenuManagementPage() {
 
   const filteredMenus = useMemo(() => {
     return restaurantMenus.filter((menu) => {
-      const keyword =
-        search.toLowerCase().trim();
+      const keyword = search.toLowerCase().trim();
 
       const matchesSearch =
         !keyword ||
-        menu.name
-          ?.toLowerCase()
-          .includes(keyword) ||
-        menu.description
-          ?.toLowerCase()
-          .includes(keyword) ||
-        menu.slug
-          ?.toLowerCase()
-          .includes(keyword);
+        menu.name?.toLowerCase().includes(keyword) ||
+        menu.description?.toLowerCase().includes(keyword) ||
+        menu.slug?.toLowerCase().includes(keyword);
+
+      const available = isMenuAvailable(menu);
 
       const matchesCategory =
         !categoryFilter ||
-        String(menu.category_id) ===
+        String(menu.category_id || menu.category?.id) ===
           String(categoryFilter);
 
       const matchesStatus =
         !statusFilter ||
-        (statusFilter === "available" &&
-          menu.is_available) ||
-        (statusFilter === "unavailable" &&
-          !menu.is_available);
+        (statusFilter === "available" && available) ||
+        (statusFilter === "unavailable" && !available);
 
-      return (
-        matchesSearch &&
-        matchesCategory &&
-        matchesStatus
-      );
+      return matchesSearch && matchesCategory && matchesStatus;
     });
   }, [
     restaurantMenus,
@@ -293,89 +594,34 @@ function MenuManagementPage() {
   // STATISTICS
   // =========================================================
 
-  const totalMenus =
-    restaurantMenus.length;
+  const totalMenus = restaurantMenus.length;
 
-  const availableMenus =
-    restaurantMenus.filter(
-      (menu) => menu.is_available
-    ).length;
+  const availableMenus = restaurantMenus.filter(
+    isMenuAvailable
+  ).length;
 
-  const unavailableMenus =
-    restaurantMenus.filter(
-      (menu) => !menu.is_available
-    ).length;
+  const unavailableMenus = totalMenus - availableMenus;
+  const totalCategories = restaurantCategories.length;
 
-  const totalCategories =
-    restaurantCategories.length;
+  const categoryComposition = useMemo(() => {
+    const result = {};
 
-  // =========================================================
-  // CATEGORY COMPOSITION
-  // =========================================================
-
-  const categoryComposition =
-    useMemo(() => {
-      const result = {};
-
-      restaurantMenus.forEach((menu) => {
-        const categoryName =
-          getCategoryName(menu);
-
-        if (!result[categoryName]) {
-          result[categoryName] = 0;
-        }
-
-        result[categoryName]++;
-      });
-
-      return Object.entries(result)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
-    }, [
-      restaurantMenus,
-      restaurantCategories,
-    ]);
-
-  // =========================================================
-  // TAMBAH MENU
-  // =========================================================
-
-  const handleOpenCreateModal = () => {
-    setFormError("");
-
-    setFormData({
-      restaurant_id:
-        activeRestaurantId || "",
-      category_id: "",
-      name: "",
-      slug: "",
-      description: "",
-      price: "",
-      image: null,
-      is_available: true,
-      sort_order: 0,
+    restaurantMenus.forEach((menu) => {
+      const categoryName = getCategoryName(menu);
+      result[categoryName] = (result[categoryName] || 0) + 1;
     });
 
-    setShowCreateModal(true);
-  };
+    return Object.entries(result)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+  }, [restaurantMenus, restaurantCategories]);
 
-  const handleCloseCreateModal = () => {
-    if (saving) {
-      return;
-    }
-
-    setShowCreateModal(false);
-    setFormError("");
-  };
+  // =========================================================
+  // FORM HANDLERS
+  // =========================================================
 
   const handleFormChange = (event) => {
-    const {
-      name,
-      value,
-      type,
-      checked,
-      files,
-    } = event.target;
+    const { name, value, type, checked, files } = event.target;
 
     if (name === "name") {
       setFormData((current) => ({
@@ -383,7 +629,6 @@ function MenuManagementPage() {
         name: value,
         slug: createSlug(value),
       }));
-
       return;
     }
 
@@ -392,7 +637,6 @@ function MenuManagementPage() {
         ...current,
         image: files?.[0] || null,
       }));
-
       return;
     }
 
@@ -401,7 +645,6 @@ function MenuManagementPage() {
         ...current,
         [name]: checked,
       }));
-
       return;
     }
 
@@ -411,151 +654,58 @@ function MenuManagementPage() {
     }));
   };
 
-  const handleCreateMenu = async (event) => {
-    event.preventDefault();
+  const handleEditFormChange = (event) => {
+    const { name, value, type, checked, files } = event.target;
 
-    setFormError("");
-
-    if (!activeRestaurantId) {
-      setFormError(
-        "Restaurant aktif tidak ditemukan. Silakan login kembali."
-      );
+    if (name === "name") {
+      setEditFormData((current) => ({
+        ...current,
+        name: value,
+        slug: createSlug(value),
+      }));
       return;
     }
 
-    if (!formData.category_id) {
-      setFormError(
-        "Silakan pilih kategori menu."
-      );
+    if (name === "image") {
+      setEditFormData((current) => ({
+        ...current,
+        image: files?.[0] || null,
+      }));
       return;
     }
 
-    if (!formData.name.trim()) {
-      setFormError(
-        "Nama menu wajib diisi."
-      );
+    if (type === "checkbox") {
+      setEditFormData((current) => ({
+        ...current,
+        [name]: checked,
+      }));
       return;
     }
 
-    if (
-      !formData.price ||
-      Number(formData.price) < 0
-    ) {
-      setFormError(
-        "Harga menu wajib diisi dengan benar."
-      );
-      return;
-    }
-
-    try {
-      setSaving(true);
-
-      const data = new FormData();
-
-      data.append(
-        "restaurant_id",
-        activeRestaurantId
-      );
-
-      data.append(
-        "category_id",
-        formData.category_id
-      );
-
-      data.append(
-        "name",
-        formData.name.trim()
-      );
-
-      data.append(
-        "slug",
-        formData.slug ||
-          createSlug(formData.name)
-      );
-
-      data.append(
-        "description",
-        formData.description || ""
-      );
-
-      data.append(
-        "price",
-        Number(formData.price)
-      );
-
-      data.append(
-        "is_available",
-        formData.is_available
-          ? "1"
-          : "0"
-      );
-
-      data.append(
-        "sort_order",
-        Number(formData.sort_order) || 0
-      );
-
-      if (formData.image) {
-        data.append(
-          "image",
-          formData.image
-        );
-      }
-
-      await createMenu(data);
-
-      setShowCreateModal(false);
-
-      setFormData({
-        restaurant_id:
-          activeRestaurantId || "",
-        category_id: "",
-        name: "",
-        slug: "",
-        description: "",
-        price: "",
-        image: null,
-        is_available: true,
-        sort_order: 0,
-      });
-
-      await loadData();
-
-      alert(
-        "Menu berhasil ditambahkan!"
-      );
-    } catch (err) {
-      console.error(err);
-
-      const backendErrors =
-        err.response?.data?.errors;
-
-      if (backendErrors) {
-        const firstError =
-          Object.values(
-            backendErrors
-          )
-            .flat()
-            .find(Boolean);
-
-        setFormError(
-          firstError ||
-            "Gagal menambahkan menu."
-        );
-      } else {
-        setFormError(
-          err.response?.data?.message ||
-            "Gagal menambahkan menu."
-        );
-      }
-    } finally {
-      setSaving(false);
-    }
+    setEditFormData((current) => ({
+      ...current,
+      [name]: value,
+    }));
   };
 
   // =========================================================
-  // EDIT MENU
+  // OPEN / CLOSE MODALS
   // =========================================================
+
+  const handleOpenCreateModal = () => {
+    setFormError("");
+    setFormData({
+      ...initialFormData,
+      restaurant_id: activeRestaurantId || "",
+    });
+    setShowCreateModal(true);
+  };
+
+  const handleCloseCreateModal = () => {
+    if (saving) return;
+    setShowCreateModal(false);
+    setFormError("");
+  };
 
   const handleOpenEditModal = (menu) => {
     setFormError("");
@@ -567,230 +717,111 @@ function MenuManagementPage() {
         menu.restaurant_id ||
         menu.restaurant?.id ||
         "",
-      category_id:
-        menu.category_id ||
-        menu.category?.id ||
-        "",
+      category_id: menu.category_id || menu.category?.id || "",
       name: menu.name || "",
       slug: menu.slug || "",
-      description:
-        menu.description || "",
-      price: menu.price || "",
+      description: menu.description || "",
+      price: menu.price ?? "",
       image: null,
-      is_available:
-        Boolean(menu.is_available),
-      sort_order:
-        menu.sort_order || 0,
+      is_available: isMenuAvailable(menu),
+      sort_order: menu.sort_order ?? 0,
     });
 
     setShowEditModal(true);
   };
 
   const handleCloseEditModal = () => {
-    if (saving) {
-      return;
-    }
-
+    if (saving) return;
     setShowEditModal(false);
     setEditingMenu(null);
     setFormError("");
-
-    setEditFormData({
-      restaurant_id:
-        activeRestaurantId || "",
-      category_id: "",
-      name: "",
-      slug: "",
-      description: "",
-      price: "",
-      image: null,
-      is_available: true,
-      sort_order: 0,
-    });
   };
 
-  const handleEditFormChange = (
-    event
-  ) => {
-    const {
-      name,
-      value,
-      type,
-      checked,
-      files,
-    } = event.target;
+  // =========================================================
+  // VALIDATION
+  // =========================================================
 
-    if (name === "name") {
-      setEditFormData((current) => ({
-        ...current,
-        name: value,
-        slug: createSlug(value),
-      }));
-
-      return;
+  const validateMenuForm = (data) => {
+    if (!activeRestaurantId) {
+      return "Restaurant aktif tidak ditemukan. Silakan login kembali.";
     }
 
-    if (name === "image") {
-      setEditFormData((current) => ({
-        ...current,
-        image: files?.[0] || null,
-      }));
-
-      return;
+    if (!data.category_id) {
+      return "Silakan pilih kategori menu.";
     }
 
-    if (type === "checkbox") {
-      setEditFormData((current) => ({
-        ...current,
-        [name]: checked,
-      }));
-
-      return;
+    if (!data.name.trim()) {
+      return "Nama menu wajib diisi.";
     }
 
-    setEditFormData((current) => ({
-      ...current,
-      [name]: value,
-    }));
+    if (data.price === "" || Number(data.price) < 0) {
+      return "Harga menu wajib diisi dengan benar.";
+    }
+
+    return "";
   };
 
-  const handleUpdateMenu = async (
-    event
-  ) => {
+  const appendMenuFormData = (data, form) => {
+    form.append("restaurant_id", activeRestaurantId);
+    form.append("category_id", data.category_id);
+    form.append("name", data.name.trim());
+    form.append("slug", data.slug || createSlug(data.name));
+    form.append("description", data.description || "");
+    form.append("price", Number(data.price));
+    form.append("is_available", data.is_available ? "1" : "0");
+    form.append("sort_order", Number(data.sort_order) || 0);
+
+    if (data.image) {
+      form.append("image", data.image);
+    }
+
+    return form;
+  };
+
+  // =========================================================
+  // CREATE MENU
+  // =========================================================
+
+  const handleCreateMenu = async (event) => {
     event.preventDefault();
-
     setFormError("");
 
-    if (!editingMenu) {
-      return;
-    }
+    const validationError = validateMenuForm(formData);
 
-    if (!activeRestaurantId) {
-      setFormError(
-        "Restaurant aktif tidak ditemukan. Silakan login kembali."
-      );
-      return;
-    }
-
-    if (!editFormData.category_id) {
-      setFormError(
-        "Silakan pilih kategori menu."
-      );
-      return;
-    }
-
-    if (!editFormData.name.trim()) {
-      setFormError(
-        "Nama menu wajib diisi."
-      );
-      return;
-    }
-
-    if (
-      editFormData.price === "" ||
-      Number(editFormData.price) < 0
-    ) {
-      setFormError(
-        "Harga menu wajib diisi dengan benar."
-      );
+    if (validationError) {
+      setFormError(validationError);
       return;
     }
 
     try {
       setSaving(true);
 
-      const data = new FormData();
+      const data = appendMenuFormData(formData, new FormData());
 
-      data.append(
-        "restaurant_id",
-        activeRestaurantId
-      );
+      await createMenu(data);
 
-      data.append(
-        "category_id",
-        editFormData.category_id
-      );
-
-      data.append(
-        "name",
-        editFormData.name.trim()
-      );
-
-      data.append(
-        "slug",
-        editFormData.slug ||
-          createSlug(
-            editFormData.name
-          )
-      );
-
-      data.append(
-        "description",
-        editFormData.description || ""
-      );
-
-      data.append(
-        "price",
-        Number(editFormData.price)
-      );
-
-      data.append(
-        "is_available",
-        editFormData.is_available
-          ? "1"
-          : "0"
-      );
-
-      data.append(
-        "sort_order",
-        Number(
-          editFormData.sort_order
-        ) || 0
-      );
-
-      // Foto hanya dikirim jika user memilih foto baru
-      if (editFormData.image) {
-        data.append(
-          "image",
-          editFormData.image
-        );
-      }
-
-      await updateMenu(
-        editingMenu.id,
-        data
-      );
-
-      setShowEditModal(false);
-      setEditingMenu(null);
+      setShowCreateModal(false);
+      setFormData({
+        ...initialFormData,
+        restaurant_id: activeRestaurantId || "",
+      });
 
       await loadData();
-
-      alert(
-        "Menu berhasil diperbarui!"
-      );
+      window.alert("Menu berhasil ditambahkan!");
     } catch (err) {
       console.error(err);
 
-      const backendErrors =
-        err.response?.data?.errors;
+      const backendErrors = err.response?.data?.errors;
 
       if (backendErrors) {
-        const firstError =
-          Object.values(
-            backendErrors
-          )
-            .flat()
-            .find(Boolean);
+        const firstError = Object.values(backendErrors)
+          .flat()
+          .find(Boolean);
 
-        setFormError(
-          firstError ||
-            "Gagal memperbarui menu."
-        );
+        setFormError(firstError || "Gagal menambahkan menu.");
       } else {
         setFormError(
-          err.response?.data?.message ||
-            "Gagal memperbarui menu."
+          err.response?.data?.message || "Gagal menambahkan menu."
         );
       }
     } finally {
@@ -799,42 +830,83 @@ function MenuManagementPage() {
   };
 
   // =========================================================
-  // HAPUS MENU
+  // UPDATE MENU
   // =========================================================
 
-  const handleDelete = async (
-    menu
-  ) => {
-    const confirmed =
-      window.confirm(
-        `Apakah kamu yakin ingin menghapus menu "${menu.name}"?`
-      );
+  const handleUpdateMenu = async (event) => {
+    event.preventDefault();
+    setFormError("");
 
-    if (!confirmed) {
+    if (!editingMenu) return;
+
+    const validationError = validateMenuForm(editFormData);
+
+    if (validationError) {
+      setFormError(validationError);
       return;
     }
 
     try {
-      await deleteMenu(menu.id);
+      setSaving(true);
 
-      setMenus(
-        (currentMenus) =>
-          currentMenus.filter(
-            (item) =>
-              item.id !== menu.id
-          )
+      const data = appendMenuFormData(
+        editFormData,
+        new FormData()
       );
 
-      alert(
-        "Menu berhasil dihapus!"
-      );
+      await updateMenu(editingMenu.id, data);
+
+      setShowEditModal(false);
+      setEditingMenu(null);
+
+      await loadData();
+      window.alert("Menu berhasil diperbarui!");
     } catch (err) {
       console.error(err);
 
-      alert(
-        err.response?.data?.message ||
-          "Gagal menghapus menu."
+      const backendErrors = err.response?.data?.errors;
+
+      if (backendErrors) {
+        const firstError = Object.values(backendErrors)
+          .flat()
+          .find(Boolean);
+
+        setFormError(firstError || "Gagal memperbarui menu.");
+      } else {
+        setFormError(
+          err.response?.data?.message || "Gagal memperbarui menu."
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // =========================================================
+  // DELETE MENU
+  // =========================================================
+
+  const handleDelete = async () => {
+    if (!deletingMenu) return;
+
+    try {
+      setDeleting(true);
+
+      await deleteMenu(deletingMenu.id);
+
+      setMenus((currentMenus) =>
+        currentMenus.filter((item) => item.id !== deletingMenu.id)
       );
+
+      setDeletingMenu(null);
+    } catch (err) {
+      console.error(err);
+
+      window.alert(
+        err.response?.data?.message || "Gagal menghapus menu."
+      );
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -848,9 +920,10 @@ function MenuManagementPage() {
         <AdminSidebar />
 
         <main className="admin-main menu-management-page">
-          <div className="admin-loading">
-            <div className="admin-loading-spinner"></div>
-            <p>Memuat data menu...</p>
+          <div className="mm-loading">
+            <div className="mm-loading-spinner"></div>
+            <h3>Menyiapkan menu</h3>
+            <p>Sedang mengambil data menu restaurant...</p>
           </div>
         </main>
       </div>
@@ -866,220 +939,171 @@ function MenuManagementPage() {
       <AdminSidebar />
 
       <main className="admin-main menu-management-page">
-
-        {/* ================= HEADER ================= */}
-
-        <section className="menu-page-header">
+        {/* HEADER */}
+        <section className="mm-page-header">
           <div>
-            <span className="menu-page-eyebrow">
-              MENU MANAGEMENT
-            </span>
-
+            <span className="mm-eyebrow">MENU MANAGEMENT</span>
             <h1>Manajemen Menu</h1>
-
             <p>
-              Kelola seluruh menu restaurant dari satu tempat.
+              Kelola daftar menu, harga, foto, dan ketersediaan restaurant.
             </p>
           </div>
 
           <button
             type="button"
-            className="menu-add-button"
-            onClick={
-              handleOpenCreateModal
-            }
+            className="mm-button mm-button-primary mm-add-button"
+            onClick={handleOpenCreateModal}
           >
-            <span>+</span>
+            <span className="mm-add-symbol">＋</span>
             Tambah Menu
           </button>
         </section>
 
-        {/* ================= ERROR ================= */}
-
-        {error && (
-          <div className="menu-error">
-            <strong>
-              Terjadi kesalahan
-            </strong>
-            <span>{error}</span>
-          </div>
-        )}
-
-        {/* ================= RESTAURANT AKTIF ================= */}
-
+        {/* RESTAURANT AKTIF */}
         {activeRestaurant && (
-          <div
-            className="menu-active-restaurant"
-            style={{
-              marginBottom: "20px",
-            }}
-          >
-            <strong>
-              Restaurant aktif:
-            </strong>{" "}
-            {activeRestaurant.name}
+          <div className="mm-restaurant-banner">
+            <span className="mm-restaurant-indicator"></span>
+            <span>Restaurant aktif</span>
+            <strong>{activeRestaurant.name}</strong>
           </div>
         )}
 
-        {/* ================= STATISTICS ================= */}
-
-        <section className="menu-stat-grid">
-
-          <div className="menu-stat-card">
-            <div className="menu-stat-icon bowl-icon">
-              🍜
-            </div>
-
-            <div className="menu-stat-content">
-              <span>Total Menu</span>
-              <strong>
-                {totalMenus}
-              </strong>
-              <small>
-                Semua menu
-              </small>
+        {/* ERROR */}
+        {error && (
+          <div className="mm-page-error">
+            <MenuIcon type="warning" size={19} />
+            <div>
+              <strong>Data menu belum dapat dimuat</strong>
+              <span>{error}</span>
+              <button type="button" onClick={loadData}>
+                Coba lagi
+              </button>
             </div>
           </div>
+        )}
 
-          <div className="menu-stat-card">
-            <div className="menu-stat-icon check-icon">
-              ✓
+        {/* STATISTICS */}
+        <section className="mm-stat-grid">
+          <div className="mm-stat-card">
+            <div className="mm-stat-top">
+              <span className="mm-stat-icon mm-icon-maroon">
+                <MenuIcon type="menu" />
+              </span>
+              <span className="mm-stat-label">KESELURUHAN</span>
             </div>
-
-            <div className="menu-stat-content">
-              <span>Tersedia</span>
-              <strong>
-                {availableMenus}
-              </strong>
-              <small>
-                Menu aktif
-              </small>
-            </div>
+            <span className="mm-stat-title">Total Menu</span>
+            <strong>{totalMenus}</strong>
+            <span className="mm-stat-note">Menu terdaftar</span>
           </div>
 
-          <div className="menu-stat-card">
-            <div className="menu-stat-icon warning-icon">
-              !
+          <div className="mm-stat-card">
+            <div className="mm-stat-top">
+              <span className="mm-stat-icon mm-icon-green">
+                <MenuIcon type="check" />
+              </span>
+              <span className="mm-stat-label">AKTIF</span>
             </div>
-
-            <div className="menu-stat-content">
-              <span>Habis</span>
-              <strong>
-                {unavailableMenus}
-              </strong>
-              <small>
-                Tidak tersedia
-              </small>
-            </div>
+            <span className="mm-stat-title">Tersedia</span>
+            <strong>{availableMenus}</strong>
+            <span className="mm-stat-note">Dapat dipesan pelanggan</span>
           </div>
 
-          <div className="menu-stat-card">
-            <div className="menu-stat-icon category-icon">
-              ◈
+          <div className="mm-stat-card">
+            <div className="mm-stat-top">
+              <span className="mm-stat-icon mm-icon-gold">
+                <MenuIcon type="warning" />
+              </span>
+              <span className="mm-stat-label">NONAKTIF</span>
             </div>
-
-            <div className="menu-stat-content">
-              <span>Kategori</span>
-              <strong>
-                {totalCategories}
-              </strong>
-              <small>
-                Kategori menu
-              </small>
-            </div>
+            <span className="mm-stat-title">Habis</span>
+            <strong>{unavailableMenus}</strong>
+            <span className="mm-stat-note">Tidak tersedia saat ini</span>
           </div>
 
+          <div className="mm-stat-card">
+            <div className="mm-stat-top">
+              <span className="mm-stat-icon mm-icon-purple">
+                <MenuIcon type="category" />
+              </span>
+              <span className="mm-stat-label">PENGELOMPOKAN</span>
+            </div>
+            <span className="mm-stat-title">Kategori</span>
+            <strong>{totalCategories}</strong>
+            <span className="mm-stat-note">Kategori menu restaurant</span>
+          </div>
         </section>
 
-        {/* ================= FILTER ================= */}
-
-        <section className="menu-filter-card">
-
-          <div className="menu-search-box">
-            <span className="menu-search-icon">
-              ⌕
+        {/* FILTER */}
+        <section className="mm-filter-card">
+          <div className="mm-filter-heading">
+            <div>
+              <h2>Daftar Menu</h2>
+              <p>Temukan dan kelola menu restaurant dengan mudah.</p>
+            </div>
+            <span className="mm-result-count">
+              {filteredMenus.length} dari {totalMenus} menu
             </span>
-
-            <input
-              type="text"
-              placeholder="Cari nama atau deskripsi menu..."
-              value={search}
-              onChange={(event) =>
-                setSearch(
-                  event.target.value
-                )
-              }
-            />
           </div>
 
-          <select
-            value={categoryFilter}
-            onChange={(event) =>
-              setCategoryFilter(
-                event.target.value
-              )
-            }
-          >
-            <option value="">
-              Semua Kategori
-            </option>
-
-            {restaurantCategories.map(
-              (category) => (
-                <option
-                  key={category.id}
-                  value={category.id}
+          <div className="mm-filter-controls">
+            <div className="mm-search">
+              <MenuIcon type="search" size={19} />
+              <input
+                type="text"
+                placeholder="Cari nama, deskripsi, atau slug menu..."
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+              {search && (
+                <button
+                  type="button"
+                  onClick={() => setSearch("")}
+                  aria-label="Hapus pencarian"
                 >
+                  <MenuIcon type="close" size={16} />
+                </button>
+              )}
+            </div>
+
+            <select
+              className="mm-filter-select"
+              value={categoryFilter}
+              onChange={(event) => setCategoryFilter(event.target.value)}
+            >
+              <option value="">Semua Kategori</option>
+              {restaurantCategories.map((category) => (
+                <option key={category.id} value={category.id}>
                   {category.name}
                 </option>
-              )
-            )}
-          </select>
+              ))}
+            </select>
 
-          <select
-            value={statusFilter}
-            onChange={(event) =>
-              setStatusFilter(
-                event.target.value
-              )
-            }
-          >
-            <option value="">
-              Semua Status
-            </option>
-
-            <option value="available">
-              Tersedia
-            </option>
-
-            <option value="unavailable">
-              Habis
-            </option>
-          </select>
-
+            <select
+              className="mm-filter-select"
+              value={statusFilter}
+              onChange={(event) => setStatusFilter(event.target.value)}
+            >
+              <option value="">Semua Status</option>
+              <option value="available">Tersedia</option>
+              <option value="unavailable">Habis</option>
+            </select>
+          </div>
         </section>
 
-        {/* ================= MENU TABLE ================= */}
-
-        <section className="menu-list-card">
-
-          <div className="menu-list-header">
+        {/* TABLE */}
+        <section className="mm-table-card">
+          <div className="mm-table-heading">
             <div>
-              <span className="menu-list-eyebrow">
-                MENU LIST
-              </span>
-
-              <h2>Daftar Menu</h2>
+              <span className="mm-eyebrow">MENU COLLECTION</span>
+              <h2>Semua Menu</h2>
             </div>
-
-            <span className="menu-count-badge">
-              {filteredMenus.length} menu
+            <span className="mm-table-total">
+              {filteredMenus.length} menu ditemukan
             </span>
           </div>
 
-          <div className="menu-table-wrapper">
-            <table className="menu-table">
-
+          <div className="mm-table-wrapper">
+            <table className="mm-table">
               <thead>
                 <tr>
                   <th>MENU</th>
@@ -1087,1153 +1111,277 @@ function MenuManagementPage() {
                   <th>HARGA</th>
                   <th>STATUS</th>
                   <th>RESTAURANT</th>
-                  <th>AKSI</th>
+                  <th className="mm-action-heading">AKSI</th>
                 </tr>
               </thead>
 
               <tbody>
-
                 {filteredMenus.length > 0 ? (
+                  filteredMenus.map((menu) => {
+                    const available = isMenuAvailable(menu);
 
-                  filteredMenus.map(
-                    (menu) => (
-
+                    return (
                       <tr key={menu.id}>
-
-                        {/* MENU */}
-
                         <td>
-                          <div className="menu-info">
-
+                          <div className="mm-menu-info">
                             {menu.image_url ? (
                               <img
-                                src={
-                                  menu.image_url
-                                }
-                                alt={
-                                  menu.name
-                                }
-                                className="menu-image"
+                                src={menu.image_url}
+                                alt={menu.name}
+                                className="mm-menu-image"
                               />
                             ) : (
-                              <div className="menu-image-placeholder">
-                                🍜
+                              <div className="mm-menu-image-placeholder">
+                                <MenuIcon type="image" size={23} />
                               </div>
                             )}
 
-                            <div className="menu-info-text">
-
-                              <strong>
-                                {menu.name}
-                              </strong>
-
-                              <span>
-                                {menu.slug ||
-                                  "-"}
-                              </span>
-
+                            <div className="mm-menu-details">
+                              <strong>{menu.name}</strong>
+                              <span>{menu.slug || "Tanpa slug"}</span>
                             </div>
-
                           </div>
                         </td>
 
-                        {/* KATEGORI */}
-
                         <td>
-                          <span className="category-badge">
-                            {getCategoryName(
-                              menu
-                            )}
+                          <span className="mm-category-badge">
+                            {getCategoryName(menu)}
                           </span>
                         </td>
 
-                        {/* HARGA */}
-
                         <td>
-                          <strong className="menu-price">
-                            Rp{" "}
-                            {formatPrice(
-                              menu.price
-                            )}
+                          <strong className="mm-price">
+                            Rp {formatPrice(menu.price)}
                           </strong>
                         </td>
 
-                        {/* STATUS */}
-
                         <td>
-                          {menu.is_available ? (
-
-                            <span className="status-badge status-available">
-                              <span className="status-dot"></span>
-                              Tersedia
-                            </span>
-
-                          ) : (
-
-                            <span className="status-badge status-unavailable">
-                              <span className="status-dot"></span>
-                              Habis
-                            </span>
-
-                          )}
-                        </td>
-
-                        {/* RESTAURANT */}
-
-                        <td>
-                          <span className="restaurant-name">
-                            {getRestaurantName(
-                              menu
-                            )}
+                          <span
+                            className={`mm-status ${
+                              available
+                                ? "mm-status-available"
+                                : "mm-status-unavailable"
+                            }`}
+                          >
+                            <span></span>
+                            {available ? "Tersedia" : "Habis"}
                           </span>
                         </td>
 
-                        {/* ACTION */}
+                        <td>
+                          <span className="mm-restaurant-name">
+                            {getRestaurantName(menu)}
+                          </span>
+                        </td>
 
                         <td>
-                          <div className="menu-actions">
-
+                          <div className="mm-row-actions">
                             <button
                               type="button"
-                              className="menu-edit-button"
-                              onClick={() =>
-                                handleOpenEditModal(
-                                  menu
-                                )
-                              }
+                              className="mm-action-edit"
+                              onClick={() => handleOpenEditModal(menu)}
                             >
-                              <span>
-                                ✎
-                              </span>
+                              <MenuIcon type="edit" size={16} />
                               Edit
                             </button>
 
                             <button
                               type="button"
-                              className="menu-delete-button"
-                              onClick={() =>
-                                handleDelete(
-                                  menu
-                                )
-                              }
+                              className="mm-action-delete"
+                              onClick={() => setDeletingMenu(menu)}
                             >
-                              <span>
-                                ♜
-                              </span>
+                              <MenuIcon type="trash" size={16} />
                               Hapus
                             </button>
-
                           </div>
                         </td>
-
                       </tr>
-
-                    )
-                  )
-
+                    );
+                  })
                 ) : (
-
                   <tr>
                     <td colSpan="6">
-
-                      <div className="menu-empty-state">
-
-                        <div className="menu-empty-icon">
-                          🍜
+                      <div className="mm-empty-state">
+                        <div className="mm-empty-icon">
+                          <MenuIcon type="search" size={28} />
                         </div>
-
-                        <h3>
-                          Menu tidak ditemukan
-                        </h3>
-
+                        <h3>Menu tidak ditemukan</h3>
                         <p>
-                          Tidak ada menu yang sesuai
-                          dengan pencarian atau filter.
+                          Coba ubah kata pencarian atau filter yang digunakan.
                         </p>
-
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSearch("");
+                            setCategoryFilter("");
+                            setStatusFilter("");
+                          }}
+                        >
+                          Reset Filter
+                        </button>
                       </div>
-
                     </td>
                   </tr>
-
                 )}
-
               </tbody>
-
             </table>
           </div>
-
         </section>
 
-        {/* ================= BOTTOM INFORMATION ================= */}
-
-        <section className="menu-bottom-grid">
-
-          {/* CATEGORY COMPOSITION */}
-
-          <div className="menu-bottom-card">
-
-            <div className="menu-bottom-header">
+        {/* BOTTOM INFORMATION */}
+        <section className="mm-bottom-grid">
+          <div className="mm-bottom-card">
+            <div className="mm-bottom-heading">
               <div>
-                <span>
-                  KATEGORI
-                </span>
-
-                <h3>
-                  Komposisi Menu
-                </h3>
+                <span className="mm-eyebrow">CATEGORY INSIGHT</span>
+                <h3>Komposisi Menu</h3>
               </div>
+              <span className="mm-bottom-icon">
+                <MenuIcon type="category" />
+              </span>
             </div>
 
             {categoryComposition.length > 0 ? (
+              <div className="mm-composition-list">
+                {categoryComposition.map(([categoryName, total]) => {
+                  const percentage =
+                    totalMenus > 0 ? (total / totalMenus) * 100 : 0;
 
-              <div className="category-composition">
-
-                {categoryComposition.map(
-                  (
-                    [
-                      categoryName,
-                      total,
-                    ]
-                  ) => {
-
-                    const percentage =
-                      totalMenus > 0
-                        ? (total /
-                            totalMenus) *
-                          100
-                        : 0;
-
-                    return (
-                      <div
-                        className="composition-item"
-                        key={
-                          categoryName
-                        }
-                      >
-
-                        <div className="composition-top">
-
-                          <span>
-                            {categoryName}
-                          </span>
-
-                          <strong>
-                            {total}
-                          </strong>
-
-                        </div>
-
-                        <div className="composition-bar">
-
-                          <div
-                            className="composition-bar-fill"
-                            style={{
-                              width: `${percentage}%`,
-                            }}
-                          ></div>
-
-                        </div>
-
+                  return (
+                    <div className="mm-composition-item" key={categoryName}>
+                      <div className="mm-composition-top">
+                        <span>{categoryName}</span>
+                        <strong>{total} menu</strong>
                       </div>
-                    );
-                  }
-                )}
-
+                      <div className="mm-progress-track">
+                        <div
+                          className="mm-progress-fill"
+                          style={{ width: `${percentage}%` }}
+                        ></div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
-
             ) : (
-
-              <div className="small-empty">
+              <div className="mm-small-empty">
                 Belum ada data kategori.
               </div>
-
             )}
-
           </div>
 
-          {/* QUICK SUMMARY */}
-
-          <div className="menu-bottom-card">
-
-            <div className="menu-bottom-header">
+          <div className="mm-bottom-card">
+            <div className="mm-bottom-heading">
               <div>
-                <span>
-                  OVERVIEW
-                </span>
-
-                <h3>
-                  Ringkasan Menu
-                </h3>
+                <span className="mm-eyebrow">QUICK OVERVIEW</span>
+                <h3>Ringkasan Menu</h3>
               </div>
+              <span className="mm-bottom-icon">
+                <MenuIcon type="menu" />
+              </span>
             </div>
 
-            <div className="menu-overview">
-
-              <div className="overview-row">
-                <span>
-                  Total menu
-                </span>
-
-                <strong>
-                  {totalMenus}
-                </strong>
+            <div className="mm-overview-list">
+              <div>
+                <span>Total menu</span>
+                <strong>{totalMenus}</strong>
               </div>
-
-              <div className="overview-row">
-                <span>
-                  Menu tersedia
-                </span>
-
-                <strong>
-                  {availableMenus}
-                </strong>
+              <div>
+                <span>Menu tersedia</span>
+                <strong className="mm-overview-green">{availableMenus}</strong>
               </div>
-
-              <div className="overview-row">
-                <span>
-                  Menu habis
-                </span>
-
-                <strong>
-                  {unavailableMenus}
-                </strong>
+              <div>
+                <span>Menu habis</span>
+                <strong className="mm-overview-gold">{unavailableMenus}</strong>
               </div>
-
-              <div className="overview-row">
-                <span>
-                  Kategori
-                </span>
-
-                <strong>
-                  {totalCategories}
-                </strong>
+              <div>
+                <span>Total kategori</span>
+                <strong>{totalCategories}</strong>
               </div>
-
             </div>
-
           </div>
-
         </section>
 
-        {/* =====================================================
-            MODAL TAMBAH MENU
-        ===================================================== */}
-
+        {/* CREATE MODAL */}
         {showCreateModal && (
-
-          <div
-            className="menu-modal-overlay"
-            onMouseDown={(event) => {
-              if (
-                event.target ===
-                event.currentTarget
-              ) {
-                handleCloseCreateModal();
-              }
-            }}
-          >
-
-            <div className="menu-modal">
-
-              <div className="menu-modal-header">
-
-                <div>
-                  <span className="menu-modal-eyebrow">
-                    NEW MENU
-                  </span>
-
-                  <h2>
-                    Tambah Menu
-                  </h2>
-
-                  <p>
-                    Tambahkan menu baru ke restaurant.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  className="menu-modal-close"
-                  onClick={
-                    handleCloseCreateModal
-                  }
-                  disabled={saving}
-                >
-                  ×
-                </button>
-
-              </div>
-
-              {formError && (
-                <div className="menu-form-error">
-                  {formError}
-                </div>
-              )}
-
-              <form
-                className="menu-create-form"
-                onSubmit={
-                  handleCreateMenu
-                }
-              >
-
-                {/* RESTAURANT */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="restaurant_id">
-                    Restaurant
-                    <span>*</span>
-                  </label>
-
-                  <select
-                    id="restaurant_id"
-                    name="restaurant_id"
-                    value={
-                      formData.restaurant_id
-                    }
-                    disabled
-                    required
-                  >
-
-                    <option value="">
-                      {activeRestaurant
-                        ? activeRestaurant.name
-                        : "Restaurant belum ditemukan"}
-                    </option>
-
-                  </select>
-
-                </div>
-
-                {/* CATEGORY */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="category_id">
-                    Kategori
-                    <span>*</span>
-                  </label>
-
-                  <select
-                    id="category_id"
-                    name="category_id"
-                    value={
-                      formData.category_id
-                    }
-                    onChange={
-                      handleFormChange
-                    }
-                    disabled={saving}
-                    required
-                  >
-
-                    <option value="">
-                      Pilih kategori
-                    </option>
-
-                    {restaurantCategories.map(
-                      (category) => (
-
-                        <option
-                          key={
-                            category.id
-                          }
-                          value={
-                            category.id
-                          }
-                        >
-                          {category.name}
-                        </option>
-
-                      )
-                    )}
-
-                  </select>
-
-                </div>
-
-                {/* NAMA */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="name">
-                    Nama Menu
-                    <span>*</span>
-                  </label>
-
-                  <input
-                    id="name"
-                    type="text"
-                    name="name"
-                    value={
-                      formData.name
-                    }
-                    onChange={
-                      handleFormChange
-                    }
-                    placeholder="Contoh: Nasi Goreng Spesial"
-                    disabled={saving}
-                    required
-                  />
-
-                </div>
-
-                {/* SLUG */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="slug">
-                    Slug
-                  </label>
-
-                  <input
-                    id="slug"
-                    type="text"
-                    name="slug"
-                    value={
-                      formData.slug
-                    }
-                    onChange={
-                      handleFormChange
-                    }
-                    placeholder="nasi-goreng-spesial"
-                    disabled={saving}
-                  />
-
-                  <small>
-                    Slug otomatis dibuat dari nama menu.
-                  </small>
-
-                </div>
-
-                {/* DESKRIPSI */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="description">
-                    Deskripsi
-                  </label>
-
-                  <textarea
-                    id="description"
-                    name="description"
-                    value={
-                      formData.description
-                    }
-                    onChange={
-                      handleFormChange
-                    }
-                    placeholder="Masukkan deskripsi menu..."
-                    rows="4"
-                    disabled={saving}
-                  />
-
-                </div>
-
-                {/* HARGA + SORT */}
-
-                <div className="menu-form-row">
-
-                  <div className="menu-form-group">
-
-                    <label htmlFor="price">
-                      Harga
-                      <span>*</span>
-                    </label>
-
-                    <div className="menu-price-input">
-
-                      <span>
-                        Rp
-                      </span>
-
-                      <input
-                        id="price"
-                        type="number"
-                        name="price"
-                        value={
-                          formData.price
-                        }
-                        onChange={
-                          handleFormChange
-                        }
-                        placeholder="15000"
-                        min="0"
-                        disabled={saving}
-                        required
-                      />
-
-                    </div>
-
-                  </div>
-
-                  <div className="menu-form-group">
-
-                    <label htmlFor="sort_order">
-                      Urutan
-                    </label>
-
-                    <input
-                      id="sort_order"
-                      type="number"
-                      name="sort_order"
-                      value={
-                        formData.sort_order
-                      }
-                      onChange={
-                        handleFormChange
-                      }
-                      min="0"
-                      disabled={saving}
-                    />
-
-                  </div>
-
-                </div>
-
-                {/* IMAGE */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="image">
-                    Foto Menu
-                  </label>
-
-                  <input
-                    id="image"
-                    type="file"
-                    name="image"
-                    accept="image/*"
-                    onChange={
-                      handleFormChange
-                    }
-                    disabled={saving}
-                  />
-
-                  <small>
-                    Pilih foto menu jika tersedia.
-                  </small>
-
-                  {formData.image && (
-
-                    <div className="menu-selected-file">
-                      File dipilih:{" "}
-                      <strong>
-                        {
-                          formData.image
-                            .name
-                        }
-                      </strong>
-                    </div>
-
-                  )}
-
-                </div>
-
-                {/* STATUS */}
-
-                <div className="menu-form-checkbox">
-
-                  <label>
-
-                    <input
-                      type="checkbox"
-                      name="is_available"
-                      checked={
-                        formData.is_available
-                      }
-                      onChange={
-                        handleFormChange
-                      }
-                      disabled={saving}
-                    />
-
-                    <span>
-                      Menu tersedia
-                    </span>
-
-                  </label>
-
-                </div>
-
-                {/* FOOTER */}
-
-                <div className="menu-modal-footer">
-
-                  <button
-                    type="button"
-                    className="menu-modal-cancel"
-                    onClick={
-                      handleCloseCreateModal
-                    }
-                    disabled={saving}
-                  >
-                    Batal
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="menu-modal-submit"
-                    disabled={
-                      saving ||
-                      !activeRestaurantId
-                    }
-                  >
-
-                    {saving ? (
-                      <>
-                        <span className="menu-button-spinner"></span>
-                        Menyimpan...
-                      </>
-                    ) : (
-                      <>
-                        <span>
-                          +
-                        </span>
-                        Simpan Menu
-                      </>
-                    )}
-
-                  </button>
-
-                </div>
-
-              </form>
-
-            </div>
-
-          </div>
-
+          <MenuFormModal
+            mode="create"
+            formData={formData}
+            categories={restaurantCategories}
+            restaurantName={activeRestaurant?.name}
+            saving={saving}
+            formError={formError}
+            onChange={handleFormChange}
+            onClose={handleCloseCreateModal}
+            onSubmit={handleCreateMenu}
+          />
         )}
 
-        {/* =====================================================
-            MODAL EDIT MENU
-        ===================================================== */}
-
+        {/* EDIT MODAL */}
         {showEditModal && (
+          <MenuFormModal
+            mode="edit"
+            formData={editFormData}
+            categories={restaurantCategories}
+            restaurantName={activeRestaurant?.name}
+            currentImage={editingMenu?.image_url}
+            saving={saving}
+            formError={formError}
+            onChange={handleEditFormChange}
+            onClose={handleCloseEditModal}
+            onSubmit={handleUpdateMenu}
+          />
+        )}
 
+        {/* DELETE CONFIRMATION */}
+        {deletingMenu && (
           <div
-            className="menu-modal-overlay"
+            className="mm-modal-overlay mm-delete-overlay"
             onMouseDown={(event) => {
               if (
-                event.target ===
-                event.currentTarget
+                event.target === event.currentTarget &&
+                !deleting
               ) {
-                handleCloseEditModal();
+                setDeletingMenu(null);
               }
             }}
           >
+            <div className="mm-delete-modal">
+              <div className="mm-delete-icon">
+                <MenuIcon type="trash" size={27} />
+              </div>
 
-            <div className="menu-modal">
+              <span className="mm-eyebrow">DELETE MENU</span>
+              <h2>Hapus menu ini?</h2>
 
-              {/* HEADER */}
+              <p>
+                Kamu akan menghapus menu{" "}
+                <strong>{deletingMenu.name}</strong>. Pastikan menu ini memang
+                ingin dihapus.
+              </p>
 
-              <div className="menu-modal-header">
-
-                <div>
-                  <span className="menu-modal-eyebrow">
-                    EDIT MENU
-                  </span>
-
-                  <h2>
-                    Edit Menu
-                  </h2>
-
-                  <p>
-                    Ubah informasi menu yang dipilih.
-                  </p>
-                </div>
+              <div className="mm-delete-actions">
+                <button
+                  type="button"
+                  className="mm-button mm-button-light"
+                  onClick={() => setDeletingMenu(null)}
+                  disabled={deleting}
+                >
+                  Batal
+                </button>
 
                 <button
                   type="button"
-                  className="menu-modal-close"
-                  onClick={
-                    handleCloseEditModal
-                  }
-                  disabled={saving}
+                  className="mm-button mm-button-danger"
+                  onClick={handleDelete}
+                  disabled={deleting}
                 >
-                  ×
+                  {deleting ? "Menghapus..." : "Ya, Hapus Menu"}
                 </button>
-
               </div>
-
-              {/* ERROR */}
-
-              {formError && (
-
-                <div className="menu-form-error">
-                  {formError}
-                </div>
-
-              )}
-
-              {/* FORM */}
-
-              <form
-                className="menu-create-form"
-                onSubmit={
-                  handleUpdateMenu
-                }
-              >
-
-                {/* RESTAURANT */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="edit_restaurant_id">
-                    Restaurant
-                    <span>*</span>
-                  </label>
-
-                  <select
-                    id="edit_restaurant_id"
-                    name="restaurant_id"
-                    value={
-                      editFormData.restaurant_id
-                    }
-                    disabled
-                    required
-                  >
-
-                    <option value="">
-                      {activeRestaurant
-                        ? activeRestaurant.name
-                        : "Restaurant belum ditemukan"}
-                    </option>
-
-                  </select>
-
-                </div>
-
-                {/* CATEGORY */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="edit_category_id">
-                    Kategori
-                    <span>*</span>
-                  </label>
-
-                  <select
-                    id="edit_category_id"
-                    name="category_id"
-                    value={
-                      editFormData.category_id
-                    }
-                    onChange={
-                      handleEditFormChange
-                    }
-                    disabled={saving}
-                    required
-                  >
-
-                    <option value="">
-                      Pilih kategori
-                    </option>
-
-                    {restaurantCategories.map(
-                      (category) => (
-
-                        <option
-                          key={
-                            category.id
-                          }
-                          value={
-                            category.id
-                          }
-                        >
-                          {category.name}
-                        </option>
-
-                      )
-                    )}
-
-                  </select>
-
-                </div>
-
-                {/* NAMA */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="edit_name">
-                    Nama Menu
-                    <span>*</span>
-                  </label>
-
-                  <input
-                    id="edit_name"
-                    type="text"
-                    name="name"
-                    value={
-                      editFormData.name
-                    }
-                    onChange={
-                      handleEditFormChange
-                    }
-                    placeholder="Contoh: Nasi Goreng Spesial"
-                    disabled={saving}
-                    required
-                  />
-
-                </div>
-
-                {/* SLUG */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="edit_slug">
-                    Slug
-                  </label>
-
-                  <input
-                    id="edit_slug"
-                    type="text"
-                    name="slug"
-                    value={
-                      editFormData.slug
-                    }
-                    onChange={
-                      handleEditFormChange
-                    }
-                    placeholder="nasi-goreng-spesial"
-                    disabled={saving}
-                  />
-
-                  <small>
-                    Slug otomatis dibuat dari nama menu.
-                  </small>
-
-                </div>
-
-                {/* DESKRIPSI */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="edit_description">
-                    Deskripsi
-                  </label>
-
-                  <textarea
-                    id="edit_description"
-                    name="description"
-                    value={
-                      editFormData.description
-                    }
-                    onChange={
-                      handleEditFormChange
-                    }
-                    placeholder="Masukkan deskripsi menu..."
-                    rows="4"
-                    disabled={saving}
-                  />
-
-                </div>
-
-                {/* HARGA + SORT */}
-
-                <div className="menu-form-row">
-
-                  <div className="menu-form-group">
-
-                    <label htmlFor="edit_price">
-                      Harga
-                      <span>*</span>
-                    </label>
-
-                    <div className="menu-price-input">
-
-                      <span>
-                        Rp
-                      </span>
-
-                      <input
-                        id="edit_price"
-                        type="number"
-                        name="price"
-                        value={
-                          editFormData.price
-                        }
-                        onChange={
-                          handleEditFormChange
-                        }
-                        placeholder="15000"
-                        min="0"
-                        disabled={saving}
-                        required
-                      />
-
-                    </div>
-
-                  </div>
-
-                  <div className="menu-form-group">
-
-                    <label htmlFor="edit_sort_order">
-                      Urutan
-                    </label>
-
-                    <input
-                      id="edit_sort_order"
-                      type="number"
-                      name="sort_order"
-                      value={
-                        editFormData.sort_order
-                      }
-                      onChange={
-                        handleEditFormChange
-                      }
-                      min="0"
-                      disabled={saving}
-                    />
-
-                  </div>
-
-                </div>
-
-                {/* FOTO LAMA */}
-
-                {editingMenu?.image_url && (
-
-                  <div className="menu-form-group">
-
-                    <label>
-                      Foto Saat Ini
-                    </label>
-
-                    <div>
-                      <img
-                        src={
-                          editingMenu.image_url
-                        }
-                        alt={
-                          editingMenu.name
-                        }
-                        className="menu-edit-preview"
-                      />
-                    </div>
-
-                  </div>
-
-                )}
-
-                {/* FOTO BARU */}
-
-                <div className="menu-form-group">
-
-                  <label htmlFor="edit_image">
-                    Ganti Foto Menu
-                  </label>
-
-                  <input
-                    id="edit_image"
-                    type="file"
-                    name="image"
-                    accept="image/*"
-                    onChange={
-                      handleEditFormChange
-                    }
-                    disabled={saving}
-                  />
-
-                  <small>
-                    Kosongkan jika tidak ingin mengganti foto.
-                  </small>
-
-                  {editFormData.image && (
-
-                    <div className="menu-selected-file">
-                      Foto baru:{" "}
-                      <strong>
-                        {
-                          editFormData
-                            .image.name
-                        }
-                      </strong>
-                    </div>
-
-                  )}
-
-                </div>
-
-                {/* STATUS */}
-
-                <div className="menu-form-checkbox">
-
-                  <label>
-
-                    <input
-                      type="checkbox"
-                      name="is_available"
-                      checked={
-                        editFormData.is_available
-                      }
-                      onChange={
-                        handleEditFormChange
-                      }
-                      disabled={saving}
-                    />
-
-                    <span>
-                      Menu tersedia
-                    </span>
-
-                  </label>
-
-                </div>
-
-                {/* FOOTER */}
-
-                <div className="menu-modal-footer">
-
-                  <button
-                    type="button"
-                    className="menu-modal-cancel"
-                    onClick={
-                      handleCloseEditModal
-                    }
-                    disabled={saving}
-                  >
-                    Batal
-                  </button>
-
-                  <button
-                    type="submit"
-                    className="menu-modal-submit"
-                    disabled={
-                      saving ||
-                      !activeRestaurantId
-                    }
-                  >
-
-                    {saving ? (
-                      <>
-                        <span className="menu-button-spinner"></span>
-                        Menyimpan...
-                      </>
-                    ) : (
-                      <>
-                        <span>
-                          ✓
-                        </span>
-                        Simpan Perubahan
-                      </>
-                    )}
-
-                  </button>
-
-                </div>
-
-              </form>
-
             </div>
-
           </div>
-
         )}
-
       </main>
     </div>
   );

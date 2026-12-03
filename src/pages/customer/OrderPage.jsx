@@ -1,3 +1,4 @@
+
 import {
   useEffect,
   useState,
@@ -15,6 +16,8 @@ import {
   previewOrder,
 } from "../../services/orderService";
 
+import "./OrderPage.css";
+
 function OrderPage() {
   const { slug } = useParams();
 
@@ -23,47 +26,28 @@ function OrderPage() {
     clearCart,
   } = useCart();
 
-  const [customerName, setCustomerName] =
-    useState("");
+  const [customerName, setCustomerName] = useState("");
+  const [note, setNote] = useState("");
 
-  const [note, setNote] =
-    useState("");
+  const [latitude, setLatitude] = useState(null);
+  const [longitude, setLongitude] = useState(null);
 
-  const [latitude, setLatitude] =
-    useState(null);
+  const [loading, setLoading] = useState(false);
 
-  const [longitude, setLongitude] =
-    useState(null);
+  const [orderSuccess, setOrderSuccess] = useState(false);
+  const [successOrder, setSuccessOrder] = useState(null);
+  const [successTotal, setSuccessTotal] = useState(0);
 
-  const [loading, setLoading] =
-    useState(false);
+  const [promoPreview, setPromoPreview] = useState(null);
+  const [promoLoading, setPromoLoading] = useState(false);
 
-  const [orderSuccess, setOrderSuccess] =
-    useState(false);
-
-  const [successOrder, setSuccessOrder] =
-    useState(null);
-
-  const [successTotal, setSuccessTotal] =
-    useState(0);
-
-  const [promoPreview, setPromoPreview] =
-    useState(null);
-
-  const [promoLoading, setPromoLoading] =
-    useState(false);
-
-  const [error, setError] =
-    useState("");
+  const [error, setError] = useState("");
 
   // =========================================================
   // TABLE
   // =========================================================
 
-  const savedTable =
-    localStorage.getItem(
-      "restaurantTable"
-    );
+  const savedTable = localStorage.getItem("restaurantTable");
 
   let parsedTable = null;
 
@@ -72,11 +56,7 @@ function OrderPage() {
       ? JSON.parse(savedTable)
       : null;
   } catch (error) {
-    console.error(
-      "Gagal membaca data meja:",
-      error
-    );
-
+    console.error("Gagal membaca data meja:", error);
     parsedTable = null;
   }
 
@@ -91,9 +71,7 @@ function OrderPage() {
   // =========================================================
 
   const savedRestaurantSlug =
-    localStorage.getItem(
-      "restaurantSlug"
-    );
+    localStorage.getItem("restaurantSlug");
 
   const restaurantSlug =
     slug ||
@@ -108,9 +86,7 @@ function OrderPage() {
   // =========================================================
 
   const savedTableCode =
-    localStorage.getItem(
-      "restaurantTableCode"
-    );
+    localStorage.getItem("restaurantTableCode");
 
   const tableCode =
     savedTableCode ||
@@ -124,9 +100,7 @@ function OrderPage() {
   // =========================================================
 
   const savedMenuReturnUrl =
-    localStorage.getItem(
-      "menuReturnUrl"
-    );
+    localStorage.getItem("menuReturnUrl");
 
   const menuLink =
     savedMenuReturnUrl ||
@@ -149,10 +123,7 @@ function OrderPage() {
         Number(item.price || 0) *
           Number(item.quantity || 0);
 
-      return (
-        totalAmount +
-        Number(itemTotal)
-      );
+      return totalAmount + Number(itemTotal);
     },
     0
   );
@@ -162,67 +133,43 @@ function OrderPage() {
   // =========================================================
 
   const handlePreviewPromo = async () => {
-    if (
-      !cartItems ||
-      cartItems.length === 0
-    ) {
+    if (!cartItems || cartItems.length === 0) {
       setPromoPreview(null);
       return;
     }
 
-    const restaurantId =
-      cartItems[0]?.restaurantId;
+    const restaurantId = cartItems[0]?.restaurantId;
 
     if (!restaurantId) {
       setPromoPreview(null);
       return;
     }
 
-    const items = cartItems.map(
-      (item) => ({
-        menu_id:
-          item.menuId,
+    const items = cartItems.map((item) => ({
+      menu_id: item.menuId,
 
-        variant_id:
-          item.variant?.id || null,
+      variant_id: item.variant?.id || null,
 
-        addon_ids:
-          Array.isArray(item.addons)
-            ? item.addons.map(
-                (addon) =>
-                  addon.id
-              )
-            : [],
+      addon_ids: Array.isArray(item.addons)
+        ? item.addons.map((addon) => addon.id)
+        : [],
 
-        quantity:
-          item.quantity,
-      })
-    );
+      quantity: item.quantity,
+    }));
 
     try {
       setPromoLoading(true);
 
-      const response =
-        await previewOrder({
-          restaurant_id:
-            restaurantId,
+      const response = await previewOrder({
+        restaurant_id: restaurantId,
+        items: items,
+      });
 
-          items: items,
-        });
+      console.log("Preview promo:", response);
 
-      console.log(
-        "Preview promo:",
-        response
-      );
-
-      setPromoPreview(
-        response?.data || null
-      );
+      setPromoPreview(response?.data || null);
     } catch (error) {
-      console.error(
-        "Gagal preview promo:",
-        error
-      );
+      console.error("Gagal preview promo:", error);
 
       console.error(
         "Response error:",
@@ -258,13 +205,8 @@ function OrderPage() {
 
     navigator.geolocation.getCurrentPosition(
       (position) => {
-        setLatitude(
-          position.coords.latitude
-        );
-
-        setLongitude(
-          position.coords.longitude
-        );
+        setLatitude(position.coords.latitude);
+        setLongitude(position.coords.longitude);
 
         setError("");
       },
@@ -285,47 +227,31 @@ function OrderPage() {
   // SUBMIT ORDER
   // =========================================================
 
-  const handleSubmit = async (
-    event
-  ) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
 
     setError("");
 
-    if (
-      !cartItems ||
-      cartItems.length === 0
-    ) {
-      setError(
-        "Keranjang masih kosong."
-      );
-
+    if (!cartItems || cartItems.length === 0) {
+      setError("Keranjang masih kosong.");
       return;
     }
 
     if (!customerName.trim()) {
-      setError(
-        "Silakan isi nama pelanggan."
-      );
-
+      setError("Silakan isi nama pelanggan.");
       return;
     }
 
-    if (
-      latitude === null ||
-      longitude === null
-    ) {
+    if (latitude === null || longitude === null) {
       setError(
         "Silakan izinkan akses lokasi terlebih dahulu."
       );
 
       getLocation();
-
       return;
     }
 
-    const restaurantId =
-      cartItems[0]?.restaurantId;
+    const restaurantId = cartItems[0]?.restaurantId;
 
     if (!restaurantId) {
       setError(
@@ -335,70 +261,44 @@ function OrderPage() {
       return;
     }
 
-    const items = cartItems.map(
-      (item) => ({
-        menu_id:
-          item.menuId,
+    const items = cartItems.map((item) => ({
+      menu_id: item.menuId,
 
-        variant_id:
-          item.variant?.id || null,
+      variant_id: item.variant?.id || null,
 
-        addon_ids:
-          Array.isArray(item.addons)
-            ? item.addons.map(
-                (addon) =>
-                  addon.id
-              )
-            : [],
+      addon_ids: Array.isArray(item.addons)
+        ? item.addons.map((addon) => addon.id)
+        : [],
 
-        quantity:
-          item.quantity,
+      quantity: item.quantity,
 
-        note:
-          item.note || "",
-      })
-    );
+      note: item.note || "",
+    }));
 
     const orderData = {
-      restaurant_id:
-        restaurantId,
+      restaurant_id: restaurantId,
 
-      table_id:
-        table?.id || null,
+      table_id: table?.id || null,
 
-      customer_name:
-        customerName.trim(),
+      customer_name: customerName.trim(),
 
-      note:
-        note.trim(),
+      note: note.trim(),
 
-      latitude:
-        latitude,
+      latitude: latitude,
 
-      longitude:
-        longitude,
+      longitude: longitude,
 
-      items:
-        items,
+      items: items,
     };
 
     try {
       setLoading(true);
 
-      console.log(
-        "Data yang dikirim:",
-        orderData
-      );
+      console.log("Data yang dikirim:", orderData);
 
-      const response =
-        await createOrder(
-          orderData
-        );
+      const response = await createOrder(orderData);
 
-      console.log(
-        "Response order:",
-        response
-      );
+      console.log("Response order:", response);
 
       const order =
         response?.data ||
@@ -407,30 +307,22 @@ function OrderPage() {
 
       setSuccessOrder(order);
 
-      // =====================================================
-      // GUNAKAN TOTAL DARI BACKEND
-      // Karena backend sudah menghitung promo
-      // =====================================================
+      // Gunakan total dari backend karena
+      // backend sudah menghitung promo.
 
-      const finalTotal =
-        Number(
-          order?.total ??
-          promoPreview?.total ??
-          total
-        );
-
-      setSuccessTotal(
-        finalTotal
+      const finalTotal = Number(
+        order?.total ??
+        promoPreview?.total ??
+        total
       );
+
+      setSuccessTotal(finalTotal);
 
       setOrderSuccess(true);
 
       clearCart();
     } catch (error) {
-      console.error(
-        "Gagal membuat pesanan:",
-        error
-      );
+      console.error("Gagal membuat pesanan:", error);
 
       console.error(
         "Response error:",
@@ -490,9 +382,7 @@ function OrderPage() {
                 </span>
 
                 <strong>
-                  {
-                    successOrder.order_code
-                  }
+                  {successOrder.order_code}
                 </strong>
 
               </div>
@@ -508,10 +398,7 @@ function OrderPage() {
                   </span>
 
                   <strong>
-                    {
-                      table?.name ||
-                      tableCode
-                    }
+                    {table?.name || tableCode}
                   </strong>
 
                 </div>
@@ -525,11 +412,7 @@ function OrderPage() {
 
                 <strong>
                   Rp{" "}
-                  {Number(
-                    successTotal
-                  ).toLocaleString(
-                    "id-ID"
-                  )}
+                  {Number(successTotal).toLocaleString("id-ID")}
                 </strong>
 
               </div>
@@ -594,10 +477,7 @@ function OrderPage() {
             <p>
               Meja{" "}
               <strong>
-                {
-                  table?.name ||
-                  tableCode
-                }
+                {table?.name || tableCode}
               </strong>
             </p>
           )}
@@ -627,8 +507,7 @@ function OrderPage() {
             </h2>
 
             <p>
-              Silakan pilih menu terlebih
-              dahulu.
+              Silakan pilih menu terlebih dahulu.
             </p>
 
             <Link
@@ -681,15 +560,9 @@ function OrderPage() {
                 <input
                   id="customerName"
                   type="text"
-                  value={
-                    customerName
-                  }
-                  onChange={(
-                    event
-                  ) =>
-                    setCustomerName(
-                      event.target.value
-                    )
+                  value={customerName}
+                  onChange={(event) =>
+                    setCustomerName(event.target.value)
                   }
                   placeholder="Masukkan nama kamu"
                 />
@@ -707,12 +580,8 @@ function OrderPage() {
                 <textarea
                   id="note"
                   value={note}
-                  onChange={(
-                    event
-                  ) =>
-                    setNote(
-                      event.target.value
-                    )
+                  onChange={(event) =>
+                    setNote(event.target.value)
                   }
                   placeholder="Contoh: jangan terlalu pedas..."
                   rows="4"
@@ -731,21 +600,17 @@ function OrderPage() {
                   </strong>
 
                   <p>
-                    Lokasi digunakan untuk
-                    memastikan kamu berada
-                    di area restoran.
+                    Lokasi digunakan untuk memastikan
+                    kamu berada di area restoran.
                   </p>
 
                 </div>
 
-                {latitude === null ||
-                longitude === null ? (
+                {latitude === null || longitude === null ? (
 
                   <button
                     type="button"
-                    onClick={
-                      getLocation
-                    }
+                    onClick={getLocation}
                     className="order-location-button"
                   >
                     Izinkan Lokasi
@@ -793,89 +658,82 @@ function OrderPage() {
 
               <div className="order-items">
 
-                {cartItems.map(
-                  (
-                    item,
-                    index
-                  ) => (
+                {cartItems.map((item, index) => (
 
-                    <div
-                      className="order-item"
-                      key={`${item.menuId}-${index}`}
-                    >
+                  <div
+                    className="order-item"
+                    key={`${item.menuId}-${index}`}
+                  >
 
-                      <div className="order-item-info">
+                    {/* FOTO MENU */}
 
-                        <strong>
-                          {item.name}
-                        </strong>
+                    <div className="order-item-image">
 
-                        {item.variant && (
-                          <small>
-                            {
-                              item.variant.name
-                            }
-                          </small>
-                        )}
-
-                        {item.addons &&
-                          item.addons.length >
-                            0 && (
-
-                            <small>
-                              Tambahan:{" "}
-                              {item.addons
-                                .map(
-                                  (
-                                    addon
-                                  ) =>
-                                    addon.name
-                                )
-                                .join(
-                                  ", "
-                                )}
-                            </small>
-
-                          )}
-
-                        <span>
-                          {
-                            item.quantity
-                          }{" "}
-                          × Rp{" "}
-                          {Number(
-                            item.price ||
-                              0
-                          ).toLocaleString(
-                            "id-ID"
-                          )}
-                        </span>
-
-                      </div>
-
-                      <strong className="order-item-price">
-
-                        Rp{" "}
-                        {Number(
-                          item.totalPrice ||
-                            Number(
-                              item.price ||
-                                0
-                            ) *
-                              Number(
-                                item.quantity ||
-                                  0
-                              )
-                        ).toLocaleString(
-                          "id-ID"
-                        )}
-
-                      </strong>
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="order-item-image-placeholder">
+                          🍜
+                        </div>
+                      )}
 
                     </div>
 
-                  )
-                )}
+                    {/* DETAIL MENU */}
+
+                    <div className="order-item-info">
+
+                      <strong>
+                        {item.name}
+                      </strong>
+
+                      {item.variant && (
+                        <small>
+                          {item.variant.name}
+                        </small>
+                      )}
+
+                      {item.addons &&
+                        item.addons.length > 0 && (
+
+                          <small>
+                            Tambahan:{" "}
+                            {item.addons
+                              .map((addon) => addon.name)
+                              .join(", ")}
+                          </small>
+
+                        )}
+
+                      <span>
+                        {item.quantity} × Rp{" "}
+                        {Number(
+                          item.price || 0
+                        ).toLocaleString("id-ID")}
+                      </span>
+
+                    </div>
+
+                    {/* HARGA MENU */}
+
+                    <strong className="order-item-price">
+
+                      Rp{" "}
+                      {Number(
+                        item.totalPrice ||
+                        Number(item.price || 0) *
+                        Number(item.quantity || 0)
+                      ).toLocaleString("id-ID")}
+
+                    </strong>
+
+                  </div>
+
+                ))}
 
               </div>
 
@@ -892,11 +750,8 @@ function OrderPage() {
                 <strong>
                   Rp{" "}
                   {Number(
-                    promoPreview?.subtotal ??
-                      total
-                  ).toLocaleString(
-                    "id-ID"
-                  )}
+                    promoPreview?.subtotal ?? total
+                  ).toLocaleString("id-ID")}
                 </strong>
 
               </div>
@@ -925,24 +780,15 @@ function OrderPage() {
                     </span>
 
                     <strong>
-                      {
-                        promoPreview
-                          .promo.name
-                      }
+                      {promoPreview.promo.name}
                     </strong>
 
                   </div>
 
-                  {promoPreview
-                    .promo.code && (
-
+                  {promoPreview.promo.code && (
                     <span className="order-promo-code">
-                      {
-                        promoPreview
-                          .promo.code
-                      }
+                      {promoPreview.promo.code}
                     </span>
-
                   )}
 
                 </div>
@@ -952,9 +798,7 @@ function OrderPage() {
                   DISCOUNT
               ================================================= */}
 
-              {promoPreview?.discount >
-                0 && (
-
+              {promoPreview?.discount > 0 && (
                 <div className="order-discount">
 
                   <span>
@@ -965,13 +809,10 @@ function OrderPage() {
                     - Rp{" "}
                     {Number(
                       promoPreview.discount
-                    ).toLocaleString(
-                      "id-ID"
-                    )}
+                    ).toLocaleString("id-ID")}
                   </strong>
 
                 </div>
-
               )}
 
               {/* =================================================
@@ -987,11 +828,8 @@ function OrderPage() {
                 <strong>
                   Rp{" "}
                   {Number(
-                    promoPreview?.total ??
-                      total
-                  ).toLocaleString(
-                    "id-ID"
-                  )}
+                    promoPreview?.total ?? total
+                  ).toLocaleString("id-ID")}
                 </strong>
 
               </div>
@@ -1003,13 +841,8 @@ function OrderPage() {
               <button
                 type="button"
                 className="order-submit-button"
-                onClick={
-                  handleSubmit
-                }
-                disabled={
-                  loading ||
-                  promoLoading
-                }
+                onClick={handleSubmit}
+                disabled={loading || promoLoading}
               >
 
                 {loading
@@ -1019,8 +852,8 @@ function OrderPage() {
               </button>
 
               <p className="order-payment-note">
-                Pembayaran dilakukan langsung
-                di kasir setelah pesanan dibuat.
+                Pembayaran dilakukan langsung di kasir
+                setelah pesanan dibuat.
               </p>
 
             </section>

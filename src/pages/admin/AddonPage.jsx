@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from "react";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 
@@ -9,6 +10,8 @@ import {
 } from "../../services/addonService";
 
 import { getAdminMenus } from "../../services/menuService";
+
+import "./AddonPage.css";
 
 function AddonPage() {
   const [menus, setMenus] = useState([]);
@@ -38,9 +41,9 @@ function AddonPage() {
     price: "",
   });
 
-  useEffect(() => {
-    loadData();
-  }, []);
+  // ========================================
+  // LOAD DATA
+  // ========================================
 
   const loadData = async () => {
     try {
@@ -95,9 +98,13 @@ function AddonPage() {
     }
   };
 
-  /* =========================
-     FILTER
-  ========================= */
+  useEffect(() => {
+    loadData();
+  }, []);
+
+  // ========================================
+  // FILTER
+  // ========================================
 
   const filteredAddons = useMemo(() => {
     return addons.filter((addon) => {
@@ -117,9 +124,9 @@ function AddonPage() {
     });
   }, [addons, search, menuFilter]);
 
-  /* =========================
-     STATISTICS
-  ========================= */
+  // ========================================
+  // STATISTICS
+  // ========================================
 
   const totalAddons = addons.length;
 
@@ -128,9 +135,7 @@ function AddonPage() {
   ).size;
 
   const totalPrice = addons.reduce(
-    (total, addon) => {
-      return total + Number(addon.price || 0);
-    },
+    (total, addon) => total + Number(addon.price || 0),
     0
   );
 
@@ -147,9 +152,25 @@ function AddonPage() {
     }).format(Number(value || 0));
   };
 
-  /* =========================
-     ADD ADDON
-  ========================= */
+  // ========================================
+  // OPEN ADD MODAL
+  // ========================================
+
+  const handleOpenAdd = () => {
+    setError("");
+
+    setAddForm({
+      menu_id: "",
+      name: "",
+      price: "",
+    });
+
+    setShowAddModal(true);
+  };
+
+  // ========================================
+  // ADD ADDON
+  // ========================================
 
   const handleAddAddon = async (event) => {
     event.preventDefault();
@@ -202,9 +223,9 @@ function AddonPage() {
     }
   };
 
-  /* =========================
-     OPEN EDIT
-  ========================= */
+  // ========================================
+  // OPEN EDIT
+  // ========================================
 
   const handleOpenEdit = (addon) => {
     setEditingAddon(addon);
@@ -218,16 +239,14 @@ function AddonPage() {
     setShowEditModal(true);
   };
 
-  /* =========================
-     UPDATE ADDON
-  ========================= */
+  // ========================================
+  // UPDATE ADDON
+  // ========================================
 
   const handleUpdateAddon = async (event) => {
     event.preventDefault();
 
-    if (!editingAddon) {
-      return;
-    }
+    if (!editingAddon) return;
 
     if (!editForm.name.trim()) {
       setError("Nama add-on wajib diisi.");
@@ -272,18 +291,16 @@ function AddonPage() {
     }
   };
 
-  /* =========================
-     DELETE ADDON
-  ========================= */
+  // ========================================
+  // DELETE ADDON
+  // ========================================
 
   const handleDeleteAddon = async (addon) => {
     const confirmed = window.confirm(
       `Apakah kamu yakin ingin menghapus add-on "${addon.name}"?`
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     try {
       setDeletingId(addon.id);
@@ -304,461 +321,241 @@ function AddonPage() {
     }
   };
 
+  // ========================================
+  // CLOSE MODALS
+  // ========================================
+
+  const handleCloseAdd = () => {
+    if (saving) return;
+    setShowAddModal(false);
+  };
+
+  const handleCloseEdit = () => {
+    if (saving) return;
+    setShowEditModal(false);
+    setEditingAddon(null);
+  };
+
+  // ========================================
+  // RENDER
+  // ========================================
+
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        backgroundColor: "#f7f5f6",
-      }}
-    >
+    <div className="addon-page">
       <AdminSidebar />
 
-      <main
-        style={{
-          marginLeft: "240px",
-          width: "calc(100% - 240px)",
-          minHeight: "100vh",
-          padding: "32px",
-          boxSizing: "border-box",
-        }}
-      >
-        {/* =========================
-            HEADER
-        ========================= */}
+      <main className="addon-main">
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            marginBottom: "28px",
-          }}
-        >
+        {/* HEADER */}
+
+        <div className="addon-header">
           <div>
-            <h1
-              style={{
-                margin: 0,
-                fontSize: "28px",
-                fontWeight: "700",
-                color: "#211b1d",
-              }}
-            >
-              Add-on / Topping
-            </h1>
+            <span className="addon-eyebrow">
+              MANAJEMEN MENU
+            </span>
 
-            <p
-              style={{
-                margin: "8px 0 0",
-                fontSize: "14px",
-                color: "#777",
-              }}
-            >
+            <h1>Add-on / Topping</h1>
+
+            <p>
               Kelola tambahan menu yang dapat dipilih pelanggan.
             </p>
           </div>
 
           <button
             type="button"
-            onClick={() => {
-              setError("");
-
-              setAddForm({
-                menu_id: "",
-                name: "",
-                price: "",
-              });
-
-              setShowAddModal(true);
-            }}
-            style={{
-              border: "none",
-              backgroundColor: "#8f2638",
-              color: "#ffffff",
-              padding: "12px 18px",
-              borderRadius: "8px",
-              fontSize: "13px",
-              fontWeight: "600",
-              cursor: "pointer",
-            }}
+            className="addon-add-button"
+            onClick={handleOpenAdd}
           >
-            + Tambah Add-on
+            <span>+</span>
+            Tambah Add-on
           </button>
         </div>
 
-        {/* =========================
-            ERROR
-        ========================= */}
+        {/* ERROR */}
 
         {error && (
-          <div
-            style={{
-              marginBottom: "20px",
-              padding: "13px 16px",
-              borderRadius: "10px",
-              backgroundColor: "#fbeaec",
-              color: "#8f2638",
-              border: "1px solid #f0cdd2",
-              fontSize: "13px",
-            }}
-          >
-            {error}
+          <div className="addon-error-banner">
+            <span className="addon-error-icon">!</span>
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => setError("")}
+              aria-label="Tutup pesan"
+            >
+              ×
+            </button>
           </div>
         )}
 
-        {/* =========================
-            STATISTICS
-        ========================= */}
+        {/* STATISTICS */}
 
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(3, 1fr)",
-            gap: "20px",
-            marginBottom: "24px",
-          }}
-        >
-          <div style={statCardStyle}>
-            <span style={statLabelStyle}>
-              Total Add-on
-            </span>
+        <div className="addon-statistics">
 
-            <h2 style={statValueStyle}>
-              {totalAddons}
-            </h2>
+          <div className="addon-stat-card">
+            <div className="addon-stat-icon addon-icon-maroon">
+              +
+            </div>
 
-            <span style={statDescriptionStyle}>
-              Semua tambahan menu
-            </span>
+            <div className="addon-stat-info">
+              <span>Total Add-on</span>
+              <strong>{totalAddons}</strong>
+              <small>Semua tambahan menu</small>
+            </div>
           </div>
 
-          <div style={statCardStyle}>
-            <span style={statLabelStyle}>
-              Menu Memiliki Add-on
-            </span>
+          <div className="addon-stat-card">
+            <div className="addon-stat-icon addon-icon-green">
+              ▦
+            </div>
 
-            <h2
-              style={{
-                ...statValueStyle,
-                color: "#4f8a62",
-              }}
-            >
-              {totalMenusWithAddon}
-            </h2>
-
-            <span style={statDescriptionStyle}>
-              Menu yang memiliki tambahan
-            </span>
+            <div className="addon-stat-info">
+              <span>Menu Memiliki Add-on</span>
+              <strong>{totalMenusWithAddon}</strong>
+              <small>Menu yang memiliki tambahan</small>
+            </div>
           </div>
 
-          <div style={statCardStyle}>
-            <span style={statLabelStyle}>
-              Rata-rata Harga
-            </span>
+          <div className="addon-stat-card">
+            <div className="addon-stat-icon addon-icon-gold">
+              Rp
+            </div>
 
-            <h2
-              style={{
-                ...statValueStyle,
-                fontSize: "22px",
-              }}
-            >
-              {formatRupiah(averagePrice)}
-            </h2>
-
-            <span style={statDescriptionStyle}>
-              Harga tambahan menu
-            </span>
+            <div className="addon-stat-info">
+              <span>Rata-rata Harga</span>
+              <strong className="addon-average-price">
+                {formatRupiah(averagePrice)}
+              </strong>
+              <small>Harga tambahan menu</small>
+            </div>
           </div>
+
         </div>
 
-        {/* =========================
-            FILTER
-        ========================= */}
+        {/* FILTER */}
 
-        <div
-          style={{
-            backgroundColor: "#ffffff",
-            border: "1px solid #eee",
-            borderRadius: "14px",
-            padding: "18px 20px",
-            marginBottom: "24px",
-            display: "flex",
-            alignItems: "center",
-            gap: "12px",
-          }}
-        >
-          <input
-            type="text"
-            placeholder="Cari add-on atau topping..."
-            value={search}
-            onChange={(event) =>
-              setSearch(event.target.value)
-            }
-            style={{
-              flex: 1,
-              height: "42px",
-              border: "1px solid #ddd",
-              borderRadius: "8px",
-              padding: "0 13px",
-              fontSize: "12px",
-              outline: "none",
-            }}
-          />
+        <div className="addon-filter-card">
+
+          <div className="addon-search">
+            <span className="addon-search-icon">⌕</span>
+
+            <input
+              type="text"
+              placeholder="Cari add-on atau topping..."
+              value={search}
+              onChange={(event) =>
+                setSearch(event.target.value)
+              }
+            />
+          </div>
 
           <select
+            className="addon-menu-filter"
             value={menuFilter}
             onChange={(event) =>
               setMenuFilter(event.target.value)
             }
-            style={filterSelectStyle}
           >
-            <option value="">
-              Semua Menu
-            </option>
+            <option value="">Semua Menu</option>
 
             {menus.map((menu) => (
-              <option
-                key={menu.id}
-                value={menu.id}
-              >
+              <option key={menu.id} value={menu.id}>
                 {menu.name}
               </option>
             ))}
           </select>
+
         </div>
 
-        {/* =========================
-            MAIN CONTENT
-        ========================= */}
+        {/* TABLE */}
 
-        <div
-          style={{
-            backgroundColor: "#ffffff",
-            border: "1px solid #eee",
-            borderRadius: "14px",
-            overflow: "hidden",
-          }}
-        >
-          <div
-            style={{
-              padding: "20px 22px",
-              borderBottom: "1px solid #eee",
-            }}
-          >
-            <h2
-              style={{
-                margin: 0,
-                fontSize: "18px",
-                fontWeight: "700",
-                color: "#211b1d",
-              }}
-            >
-              Daftar Add-on
-            </h2>
+        <section className="addon-table-card">
 
-            <p
-              style={{
-                margin: "6px 0 0",
-                fontSize: "12px",
-                color: "#888",
-              }}
-            >
-              Daftar tambahan yang tersedia pada restoran.
-            </p>
+          <div className="addon-table-header">
+            <div>
+              <h2>Daftar Add-on</h2>
+              <p>
+                Menampilkan {filteredAddons.length} tambahan menu
+              </p>
+            </div>
+
+            <span className="addon-total-badge">
+              {filteredAddons.length} Add-on
+            </span>
           </div>
 
-          {/* =========================
-              LOADING
-          ========================= */}
-
           {loading ? (
-            <div
-              style={{
-                padding: "50px",
-                textAlign: "center",
-                color: "#888",
-                fontSize: "13px",
-              }}
-            >
-              Memuat data add-on...
+            <div className="addon-loading">
+              <div className="addon-spinner" />
+              <p>Memuat data add-on...</p>
             </div>
           ) : filteredAddons.length === 0 ? (
-            <div
-              style={{
-                padding: "50px",
-                textAlign: "center",
-                color: "#888",
-                fontSize: "13px",
-              }}
-            >
-              Belum ada add-on yang ditemukan.
+            <div className="addon-empty">
+              <div className="addon-empty-icon">+</div>
+              <h3>Belum ada add-on</h3>
+              <p>
+                Tambahkan topping atau tambahan untuk menu restoran.
+              </p>
             </div>
           ) : (
-            <div
-              style={{
-                overflowX: "auto",
-              }}
-            >
-              <table
-                style={{
-                  width: "100%",
-                  borderCollapse: "collapse",
-                }}
-              >
+            <div className="addon-table-wrapper">
+              <table className="addon-table">
                 <thead>
-                  <tr
-                    style={{
-                      backgroundColor: "#faf9f9",
-                      textAlign: "left",
-                    }}
-                  >
-                    <th style={tableHeaderStyle}>
-                      Add-on
-                    </th>
-
-                    <th style={tableHeaderStyle}>
-                      Menu
-                    </th>
-
-                    <th style={tableHeaderStyle}>
-                      Harga
-                    </th>
-
-                    <th
-                      style={{
-                        ...tableHeaderStyle,
-                        textAlign: "center",
-                      }}
-                    >
-                      Aksi
-                    </th>
+                  <tr>
+                    <th>ADD-ON</th>
+                    <th>MENU</th>
+                    <th>HARGA</th>
+                    <th className="addon-action-heading">AKSI</th>
                   </tr>
                 </thead>
 
                 <tbody>
                   {filteredAddons.map((addon) => (
                     <tr key={addon.id}>
-                      {/* ADDON */}
 
-                      <td style={tableCellStyle}>
-                        <div
-                          style={{
-                            display: "flex",
-                            alignItems: "center",
-                            gap: "12px",
-                          }}
-                        >
-                          <div
-                            style={{
-                              width: "42px",
-                              height: "42px",
-                              borderRadius: "9px",
-                              backgroundColor: "#f4e8eb",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                              color: "#8f2638",
-                              fontWeight: "700",
-                              fontSize: "14px",
-                              flexShrink: 0,
-                            }}
-                          >
+                      <td>
+                        <div className="addon-name-cell">
+                          <div className="addon-name-icon">
                             +
                           </div>
 
-                          <div>
-                            <strong
-                              style={{
-                                display: "block",
-                                fontSize: "13px",
-                                color: "#211b1d",
-                              }}
-                            >
-                              {addon.name}
-                            </strong>
+                          <div className="addon-name-info">
+                            <strong>{addon.name}</strong>
 
                             {addon.description && (
-                              <span
-                                style={{
-                                  display: "block",
-                                  marginTop: "3px",
-                                  fontSize: "11px",
-                                  color: "#999",
-                                }}
-                              >
-                                {addon.description}
-                              </span>
+                              <small>{addon.description}</small>
                             )}
                           </div>
                         </div>
                       </td>
 
-                      {/* MENU */}
-
-                      <td style={tableCellStyle}>
-                        <span
-                          style={{
-                            fontSize: "12px",
-                            color: "#555",
-                          }}
-                        >
+                      <td>
+                        <span className="addon-menu-name">
                           {addon.menu_name || "-"}
                         </span>
                       </td>
 
-                      {/* PRICE */}
-
-                      <td style={tableCellStyle}>
-                        <strong
-                          style={{
-                            fontSize: "12px",
-                            color: "#8f2638",
-                          }}
-                        >
+                      <td>
+                        <strong className="addon-price">
                           {formatRupiah(addon.price)}
                         </strong>
                       </td>
 
-                      {/* ACTION */}
-
-                      <td
-                        style={{
-                          ...tableCellStyle,
-                          textAlign: "center",
-                        }}
-                      >
-                        <div
-                          style={{
-                            display: "flex",
-                            justifyContent: "center",
-                            gap: "7px",
-                          }}
-                        >
+                      <td>
+                        <div className="addon-action-buttons">
                           <button
                             type="button"
-                            onClick={() =>
-                              handleOpenEdit(addon)
-                            }
-                            disabled={
-                              deletingId === addon.id
-                            }
-                            style={actionButtonStyle}
+                            className="addon-edit-button"
+                            onClick={() => handleOpenEdit(addon)}
+                            disabled={deletingId === addon.id}
                           >
                             Edit
                           </button>
 
                           <button
                             type="button"
-                            onClick={() =>
-                              handleDeleteAddon(addon)
-                            }
-                            disabled={
-                              deletingId === addon.id
-                            }
-                            style={{
-                              ...actionButtonStyle,
-                              color: "#8f2638",
-                            }}
+                            className="addon-delete-button"
+                            onClick={() => handleDeleteAddon(addon)}
+                            disabled={deletingId === addon.id}
                           >
                             {deletingId === addon.id
                               ? "Menghapus..."
@@ -766,47 +563,50 @@ function AddonPage() {
                           </button>
                         </div>
                       </td>
+
                     </tr>
                   ))}
                 </tbody>
               </table>
             </div>
           )}
-        </div>
+
+        </section>
+
       </main>
 
-      {/* =========================
+      {/* ========================================
           ADD MODAL
-      ========================= */}
+      ======================================== */}
 
       {showAddModal && (
-        <div style={modalOverlayStyle}>
-          <div style={modalCardStyle}>
-            <div style={modalHeaderStyle}>
-              <div>
-                <h2 style={modalTitleStyle}>
-                  Tambah Add-on
-                </h2>
+        <div className="addon-modal-overlay">
+          <div className="addon-modal">
 
-                <p style={modalDescriptionStyle}>
+            <div className="addon-modal-header">
+              <div>
+                <span className="addon-modal-eyebrow">
+                  TAMBAH DATA
+                </span>
+                <h2>Tambah Add-on</h2>
+                <p>
                   Tambahkan topping atau tambahan untuk menu.
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() => setShowAddModal(false)}
-                style={closeButtonStyle}
+                className="addon-modal-close"
+                onClick={handleCloseAdd}
+                disabled={saving}
               >
                 ×
               </button>
             </div>
 
             <form onSubmit={handleAddAddon}>
-              <div style={formGroupStyle}>
-                <label style={formLabelStyle}>
-                  Menu
-                </label>
+              <div className="addon-form-group">
+                <label>Menu</label>
 
                 <select
                   value={addForm.menu_id}
@@ -816,27 +616,20 @@ function AddonPage() {
                       menu_id: event.target.value,
                     })
                   }
-                  style={formInputStyle}
+                  required
                 >
-                  <option value="">
-                    Pilih Menu
-                  </option>
+                  <option value="">Pilih Menu</option>
 
                   {menus.map((menu) => (
-                    <option
-                      key={menu.id}
-                      value={menu.id}
-                    >
+                    <option key={menu.id} value={menu.id}>
                       {menu.name}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div style={formGroupStyle}>
-                <label style={formLabelStyle}>
-                  Nama Add-on
-                </label>
+              <div className="addon-form-group">
+                <label>Nama Add-on</label>
 
                 <input
                   type="text"
@@ -848,14 +641,12 @@ function AddonPage() {
                       name: event.target.value,
                     })
                   }
-                  style={formInputStyle}
+                  required
                 />
               </div>
 
-              <div style={formGroupStyle}>
-                <label style={formLabelStyle}>
-                  Harga Tambahan
-                </label>
+              <div className="addon-form-group">
+                <label>Harga Tambahan</label>
 
                 <input
                   type="number"
@@ -868,89 +659,80 @@ function AddonPage() {
                       price: event.target.value,
                     })
                   }
-                  style={formInputStyle}
+                  required
                 />
+
+                <small>
+                  Masukkan 0 jika tidak ada tambahan harga.
+                </small>
               </div>
 
-              <div style={modalFooterStyle}>
+              <div className="addon-modal-actions">
                 <button
                   type="button"
-                  onClick={() =>
-                    setShowAddModal(false)
-                  }
-                  style={cancelButtonStyle}
+                  className="addon-cancel-button"
+                  onClick={handleCloseAdd}
+                  disabled={saving}
                 >
                   Batal
                 </button>
 
                 <button
                   type="submit"
+                  className="addon-save-button"
                   disabled={saving}
-                  style={saveButtonStyle}
                 >
-                  {saving
-                    ? "Menyimpan..."
-                    : "Simpan Add-on"}
+                  {saving ? "Menyimpan..." : "Simpan Add-on"}
                 </button>
               </div>
             </form>
+
           </div>
         </div>
       )}
 
-      {/* =========================
+      {/* ========================================
           EDIT MODAL
-      ========================= */}
+      ======================================== */}
 
       {showEditModal && (
-        <div style={modalOverlayStyle}>
-          <div style={modalCardStyle}>
-            <div style={modalHeaderStyle}>
-              <div>
-                <h2 style={modalTitleStyle}>
-                  Edit Add-on
-                </h2>
+        <div className="addon-modal-overlay">
+          <div className="addon-modal">
 
-                <p style={modalDescriptionStyle}>
-                  Ubah informasi add-on.
+            <div className="addon-modal-header">
+              <div>
+                <span className="addon-modal-eyebrow">
+                  PERBARUI DATA
+                </span>
+                <h2>Edit Add-on</h2>
+                <p>
+                  Ubah informasi tambahan menu.
                 </p>
               </div>
 
               <button
                 type="button"
-                onClick={() =>
-                  setShowEditModal(false)
-                }
-                style={closeButtonStyle}
+                className="addon-modal-close"
+                onClick={handleCloseEdit}
+                disabled={saving}
               >
                 ×
               </button>
             </div>
 
             <form onSubmit={handleUpdateAddon}>
-              <div style={formGroupStyle}>
-                <label style={formLabelStyle}>
-                  Menu
-                </label>
+              <div className="addon-form-group">
+                <label>Menu</label>
 
                 <input
                   type="text"
-                  value={
-                    editingAddon?.menu_name || "-"
-                  }
+                  value={editingAddon?.menu_name || "-"}
                   disabled
-                  style={{
-                    ...formInputStyle,
-                    backgroundColor: "#f5f5f5",
-                    color: "#888",
-                  }}
                 />
               </div>
 
-              <div style={formGroupStyle}>
-                <label style={formLabelStyle}>
-                  Nama Add-on
-                </label>
+              <div className="addon-form-group">
+                <label>Nama Add-on</label>
 
                 <input
                   type="text"
@@ -962,14 +744,12 @@ function AddonPage() {
                       name: event.target.value,
                     })
                   }
-                  style={formInputStyle}
+                  required
                 />
               </div>
 
-              <div style={formGroupStyle}>
-                <label style={formLabelStyle}>
-                  Harga Tambahan
-                </label>
+              <div className="addon-form-group">
+                <label>Harga Tambahan</label>
 
                 <input
                   type="number"
@@ -982,223 +762,36 @@ function AddonPage() {
                       price: event.target.value,
                     })
                   }
-                  style={formInputStyle}
+                  required
                 />
               </div>
 
-              <div style={modalFooterStyle}>
+              <div className="addon-modal-actions">
                 <button
                   type="button"
-                  onClick={() =>
-                    setShowEditModal(false)
-                  }
-                  style={cancelButtonStyle}
+                  className="addon-cancel-button"
+                  onClick={handleCloseEdit}
+                  disabled={saving}
                 >
                   Batal
                 </button>
 
                 <button
                   type="submit"
+                  className="addon-save-button"
                   disabled={saving}
-                  style={saveButtonStyle}
                 >
-                  {saving
-                    ? "Menyimpan..."
-                    : "Simpan Perubahan"}
+                  {saving ? "Menyimpan..." : "Simpan Perubahan"}
                 </button>
               </div>
             </form>
+
           </div>
         </div>
       )}
+
     </div>
   );
 }
-
-/* =========================
-   STATISTIC STYLE
-========================= */
-
-const statCardStyle = {
-  backgroundColor: "#ffffff",
-  border: "1px solid #eee",
-  borderRadius: "14px",
-  padding: "20px",
-};
-
-const statLabelStyle = {
-  fontSize: "13px",
-  color: "#777",
-};
-
-const statValueStyle = {
-  margin: "8px 0 0",
-  fontSize: "28px",
-  color: "#211b1d",
-};
-
-const statDescriptionStyle = {
-  display: "block",
-  marginTop: "6px",
-  fontSize: "11px",
-  color: "#999",
-};
-
-/* =========================
-   FILTER
-========================= */
-
-const filterSelectStyle = {
-  width: "180px",
-  height: "42px",
-  border: "1px solid #ddd",
-  borderRadius: "8px",
-  padding: "0 12px",
-  fontSize: "12px",
-  color: "#555",
-  backgroundColor: "#ffffff",
-};
-
-/* =========================
-   TABLE
-========================= */
-
-const tableHeaderStyle = {
-  padding: "14px 18px",
-  fontSize: "11px",
-  color: "#888",
-  fontWeight: "600",
-  borderBottom: "1px solid #eee",
-};
-
-const tableCellStyle = {
-  padding: "16px 18px",
-  borderBottom: "1px solid #eee",
-  fontSize: "13px",
-};
-
-/* =========================
-   ACTION BUTTON
-========================= */
-
-const actionButtonStyle = {
-  border: "none",
-  backgroundColor: "#f7f5f6",
-  color: "#555",
-  padding: "7px 10px",
-  borderRadius: "6px",
-  fontSize: "10px",
-  fontWeight: "600",
-  cursor: "pointer",
-};
-
-/* =========================
-   MODAL
-========================= */
-
-const modalOverlayStyle = {
-  position: "fixed",
-  inset: 0,
-  backgroundColor: "rgba(0, 0, 0, 0.45)",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  zIndex: 9999,
-  padding: "20px",
-};
-
-const modalCardStyle = {
-  width: "100%",
-  maxWidth: "500px",
-  backgroundColor: "#ffffff",
-  borderRadius: "16px",
-  padding: "24px",
-  boxSizing: "border-box",
-  boxShadow: "0 20px 50px rgba(0, 0, 0, 0.15)",
-};
-
-const modalHeaderStyle = {
-  display: "flex",
-  justifyContent: "space-between",
-  alignItems: "flex-start",
-  marginBottom: "24px",
-};
-
-const modalTitleStyle = {
-  margin: 0,
-  fontSize: "20px",
-  fontWeight: "700",
-  color: "#211b1d",
-};
-
-const modalDescriptionStyle = {
-  margin: "6px 0 0",
-  fontSize: "12px",
-  color: "#888",
-};
-
-const closeButtonStyle = {
-  border: "none",
-  backgroundColor: "#f7f5f6",
-  width: "32px",
-  height: "32px",
-  borderRadius: "8px",
-  fontSize: "20px",
-  color: "#777",
-  cursor: "pointer",
-};
-
-const formGroupStyle = {
-  marginBottom: "18px",
-};
-
-const formLabelStyle = {
-  display: "block",
-  marginBottom: "7px",
-  fontSize: "12px",
-  fontWeight: "600",
-  color: "#555",
-};
-
-const formInputStyle = {
-  width: "100%",
-  height: "42px",
-  border: "1px solid #ddd",
-  borderRadius: "8px",
-  padding: "0 12px",
-  fontSize: "13px",
-  outline: "none",
-  boxSizing: "border-box",
-  backgroundColor: "#ffffff",
-};
-
-const modalFooterStyle = {
-  display: "flex",
-  justifyContent: "flex-end",
-  gap: "10px",
-  marginTop: "26px",
-};
-
-const cancelButtonStyle = {
-  border: "1px solid #ddd",
-  backgroundColor: "#ffffff",
-  color: "#555",
-  padding: "10px 16px",
-  borderRadius: "8px",
-  fontSize: "12px",
-  fontWeight: "600",
-  cursor: "pointer",
-};
-
-const saveButtonStyle = {
-  border: "none",
-  backgroundColor: "#8f2638",
-  color: "#ffffff",
-  padding: "10px 16px",
-  borderRadius: "8px",
-  fontSize: "12px",
-  fontWeight: "600",
-  cursor: "pointer",
-};
 
 export default AddonPage;

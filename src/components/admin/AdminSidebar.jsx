@@ -2,6 +2,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAdminProfile } from "../../context/AdminProfileContext";
 import api from "../../services/api";
+import "./AdminSidebar.css";
 
 function AdminSidebar() {
   const { profile } = useAdminProfile();
@@ -19,36 +20,27 @@ function AdminSidebar() {
     { label: "Pesanan", path: "/admin/orders", icon: "▤" },
     { label: "Meja & QR", path: "/admin/tables", icon: "▣" },
     { label: "Promo", path: "/admin/promo", icon: "%" },
-    { label: "Report", path: "/admin/report", icon: "↗" },
+    { label: "Report", path: "/admin/report", icon: "report" },
   ];
 
-  const handleLogout = async () => {
-    // ==========================================
-    // AMBIL RESTORAN AKTIF SEBELUM LOGOUT
-    // ==========================================
+  // ==========================================
+  // LOGOUT ADMIN
+  // ==========================================
 
+  const handleLogout = async () => {
     let restaurantSlug = null;
 
-    const savedRestaurant =
-      localStorage.getItem("adminRestaurant");
+    const savedRestaurant = localStorage.getItem("adminRestaurant");
 
     if (savedRestaurant) {
       try {
-        const parsedRestaurant =
-          JSON.parse(savedRestaurant);
-
-        restaurantSlug =
-          parsedRestaurant?.slug || null;
+        const parsedRestaurant = JSON.parse(savedRestaurant);
+        restaurantSlug = parsedRestaurant?.slug || null;
       } catch (error) {
-        console.error(
-          "Gagal membaca adminRestaurant:",
-          error
-        );
+        console.error("Gagal membaca adminRestaurant:", error);
       }
     }
 
-    // Kalau adminRestaurant tidak tersedia,
-    // coba ambil dari profile sebagai cadangan
     if (!restaurantSlug) {
       restaurantSlug = restaurant?.slug || null;
     }
@@ -56,350 +48,199 @@ function AdminSidebar() {
     try {
       await api.post("/logout");
     } catch (error) {
-      console.error(
-        "Logout backend gagal:",
-        error
-      );
+      console.error("Logout backend gagal:", error);
     } finally {
-      // ==========================================
-      // HAPUS DATA LOGIN ADMIN
-      // ==========================================
-
       localStorage.removeItem("adminToken");
       localStorage.removeItem("adminProfile");
       localStorage.removeItem("adminUser");
       localStorage.removeItem("adminRestaurant");
 
-      // ==========================================
-      // KEMBALI KE LOGIN RESTORAN YANG AKTIF
-      // ==========================================
-
-      if (restaurantSlug) {
-        navigate(
-          `/admin/login/${restaurantSlug}`,
-          {
-            replace: true,
-          }
-        );
-      } else {
-        // Fallback jika slug restoran tidak tersedia
-        navigate(
-          "/admin/login/hoshi-ramen",
-          {
-            replace: true,
-          }
-        );
-      }
+      navigate(
+        `/admin/login/${restaurantSlug || "hoshi-ramen"}`,
+        { replace: true }
+      );
     }
   };
 
+  // ==========================================
+  // INISIAL NAMA RESTORAN
+  // ==========================================
+
+  const getInitials = (name) => {
+    if (!name) return "R";
+
+    return name
+      .split(" ")
+      .map((word) => word[0])
+      .join("")
+      .slice(0, 2)
+      .toUpperCase();
+  };
+
   return (
-    <aside
-      className="admin-sidebar"
-      style={{
-        width: "240px",
-        height: "100vh",
-        backgroundColor: "#211b1d",
-        color: "#ffffff",
-        position: "fixed",
-        left: 0,
-        top: 0,
-        bottom: 0,
-        zIndex: 9999,
-        padding: "24px 16px",
-        boxSizing: "border-box",
-        overflowY: "auto",
-        display: "flex",
-        flexDirection: "column",
-      }}
-    >
-      {/* LOGO RESTAURANT */}
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: "14px",
-          marginBottom: "38px",
-        }}
-      >
-        <div
-          style={{
-            width: "48px",
-            height: "48px",
-            backgroundColor: "#9f2740",
-            borderRadius: "12px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            overflow: "hidden",
-            flexShrink: 0,
-          }}
-        >
+    <aside className="admin-sidebar">
+
+      {/* BRAND RESTORAN */}
+      <div className="sidebar-brand">
+        <div className="sidebar-brand-logo">
           {restaurant?.logo ? (
             <img
               src={restaurant.logo}
               alt={restaurant?.name || "Restaurant"}
-              style={{
-                width: "100%",
-                height: "100%",
-                objectFit: "cover",
-              }}
             />
           ) : (
-            <span
-              style={{
-                fontSize: "18px",
-                fontWeight: "700",
-              }}
-            >
-              {restaurant?.name
-                ? restaurant.name
-                    .split(" ")
-                    .map((word) => word[0])
-                    .join("")
-                    .slice(0, 2)
-                    .toUpperCase()
-                : "R"}
-            </span>
+            <span>{getInitials(restaurant?.name)}</span>
           )}
         </div>
 
-        <div
-          style={{
-            minWidth: 0,
-            overflow: "hidden",
-          }}
-        >
-          <div
-            style={{
-              fontSize: "16px",
-              fontWeight: "700",
-              marginBottom: "4px",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              maxWidth: "145px",
-            }}
-          >
-            {restaurant?.name || "Restaurant"}
-          </div>
-
-          <div
-            style={{
-              fontSize: "11px",
-              color: "#a7a1a3",
-              letterSpacing: "1px",
-            }}
-          >
-            ADMIN PANEL
-          </div>
+        <div className="sidebar-brand-info">
+          <h2>{restaurant?.name || "Restaurant"}</h2>
+          <span>RESTAURANT MANAGEMENT</span>
         </div>
       </div>
 
+      <div className="sidebar-divider" />
+
       {/* MAIN MENU */}
-      <div
-        style={{
-          fontSize: "11px",
-          fontWeight: "700",
-          color: "#858082",
-          letterSpacing: "1.5px",
-          marginBottom: "12px",
-        }}
-      >
-        MAIN MENU
+      <div className="sidebar-section-title">
+        <span>MENU UTAMA</span>
       </div>
 
-      <nav>
+      <nav className="sidebar-navigation">
         {menuItems.map((item) => (
           <NavLink
             key={item.path}
             to={item.path}
-            style={({ isActive }) => ({
-              display: "flex",
-              alignItems: "center",
-              gap: "18px",
-              padding: "16px 18px",
-              marginBottom: "4px",
-              borderRadius: "9px",
-              textDecoration: "none",
-              color: isActive ? "#ffffff" : "#c5c0c2",
-              backgroundColor: isActive
-                ? "#9f2740"
-                : "transparent",
-              fontSize: "14px",
-              fontWeight: isActive ? "600" : "400",
-              transition: "0.2s",
-            })}
+            className={({ isActive }) =>
+              `sidebar-link ${isActive ? "active" : ""}`
+            }
           >
-            <span
-              style={{
-                width: "18px",
-                textAlign: "center",
-                fontSize: "17px",
-              }}
-            >
-              {item.icon}
+            <span className="sidebar-link-icon">
+              {item.icon === "report" ? (
+                <svg viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M4 19V5M4 19H21"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M7 15L11 11L14 13L20 7"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                  <path
+                    d="M16 7H20V11"
+                    stroke="currentColor"
+                    strokeWidth="1.7"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              ) : (
+                item.icon
+              )}
             </span>
 
-            <span>{item.label}</span>
+            <span className="sidebar-link-label">
+              {item.label}
+            </span>
+
+            <span className="sidebar-active-indicator" />
           </NavLink>
         ))}
       </nav>
 
       {/* SYSTEM */}
-      <div
-        style={{
-          fontSize: "11px",
-          fontWeight: "700",
-          color: "#858082",
-          letterSpacing: "1.5px",
-          marginTop: "28px",
-          marginBottom: "10px",
-        }}
-      >
-        SYSTEM
+      <div className="sidebar-section-title sidebar-system-title">
+        <span>PREFERENSI</span>
       </div>
 
       {/* SETTINGS */}
       <NavLink
         to="/admin/settings"
-        style={({ isActive }) => ({
-          display: "flex",
-          alignItems: "center",
-          gap: "18px",
-          padding: "14px 18px",
-          borderRadius: "9px",
-          textDecoration: "none",
-          color: isActive ? "#ffffff" : "#c5c0c2",
-          backgroundColor: isActive
-            ? "#9f2740"
-            : "transparent",
-          fontSize: "14px",
-          marginBottom: "16px",
-        })}
+        className={({ isActive }) =>
+          `sidebar-link ${isActive ? "active" : ""}`
+        }
       >
-        <span
-          style={{
-            width: "18px",
-            textAlign: "center",
-            fontSize: "17px",
-          }}
-        >
-          ⚙
+        <span className="sidebar-link-icon sidebar-settings-icon">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path
+              d="M12 8.5A3.5 3.5 0 1 0 12 15.5A3.5 3.5 0 0 0 12 8.5Z"
+              stroke="currentColor"
+              strokeWidth="1.7"
+            />
+            <path
+              d="M19.4 13.5A7.8 7.8 0 0 0 19.4 10.5L21 9.3L19.3 6.4L17.4 7.1A7.8 7.8 0 0 0 14.8 5.6L14.5 3.5H9.5L9.2 5.6A7.8 7.8 0 0 0 6.6 7.1L4.7 6.4L3 9.3L4.6 10.5A7.8 7.8 0 0 0 4.6 13.5L3 14.7L4.7 17.6L6.6 16.9A7.8 7.8 0 0 0 9.2 18.4L9.5 20.5H14.5L14.8 18.4A7.8 7.8 0 0 0 17.4 16.9L19.3 17.6L21 14.7L19.4 13.5Z"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+          </svg>
         </span>
 
-        <span>Settings</span>
+        <span className="sidebar-link-label">Settings</span>
+        <span className="sidebar-active-indicator" />
       </NavLink>
 
-      {/* SPACER */}
-      <div style={{ flex: 1 }} />
+      <div className="sidebar-spacer" />
 
-      {/* PROFILE + LOGOUT */}
-      <div
-        style={{
-          paddingTop: "16px",
-          borderTop:
-            "1px solid rgba(255,255,255,0.1)",
-        }}
-      >
-        {/* PROFILE */}
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: "10px",
-            marginBottom: "12px",
-          }}
-        >
+      {/* ADMIN PROFILE */}
+      <div className="sidebar-bottom">
+
+        <div className="sidebar-profile">
           <img
             src={
               profile?.photo ||
               "https://ui-avatars.com/api/?name=Admin&background=9f2740&color=fff"
             }
             alt="Admin"
-            style={{
-              width: "40px",
-              height: "40px",
-              borderRadius: "50%",
-              objectFit: "cover",
-              flexShrink: 0,
-            }}
+            className="sidebar-profile-photo"
           />
 
-          <div
-            style={{
-              minWidth: 0,
-              overflow: "hidden",
-            }}
-          >
-            <div
-              style={{
-                fontSize: "14px",
-                fontWeight: "600",
-                color: "#ffffff",
-                whiteSpace: "nowrap",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-              }}
-            >
-              {profile?.name || "Admin"}
-            </div>
-
-            <div
-              style={{
-                fontSize: "11px",
-                color: "#9f999b",
-                marginTop: "2px",
-              }}
-            >
-              {profile?.role || "Administrator"}
-            </div>
+          <div className="sidebar-profile-info">
+            <strong>{profile?.name || "Admin"}</strong>
+            <span>{profile?.role || "Administrator"}</span>
           </div>
+
+          <span className="sidebar-profile-status" />
         </div>
 
         {/* LOGOUT */}
         <button
           type="button"
           onClick={handleLogout}
-          style={{
-            width: "100%",
-            display: "flex",
-            alignItems: "center",
-            gap: "18px",
-            border: "none",
-            backgroundColor: "transparent",
-            color: "#c5c0c2",
-            padding: "12px 18px",
-            borderRadius: "9px",
-            cursor: "pointer",
-            fontSize: "14px",
-            textAlign: "left",
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor =
-              "#9f2740";
-            e.currentTarget.style.color =
-              "#ffffff";
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor =
-              "transparent";
-            e.currentTarget.style.color =
-              "#c5c0c2";
-          }}
+          className="sidebar-logout"
         >
-          <span
-            style={{
-              width: "18px",
-              textAlign: "center",
-              fontSize: "17px",
-            }}
-          >
-            ↪
+          <span className="sidebar-link-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path
+                d="M10 4H5.5C4.67 4 4 4.67 4 5.5V18.5C4 19.33 4.67 20 5.5 20H10"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+              />
+              <path
+                d="M14 8L18 12L14 16M18 12H9"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
 
           <span>Logout</span>
         </button>
+
+        {/* FOOTER */}
+        <div className="sidebar-footer">
+          <span>POWERED BY</span>
+          <strong>RESTAURANT SYSTEM</strong>
+        </div>
+
       </div>
     </aside>
   );

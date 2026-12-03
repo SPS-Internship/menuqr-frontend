@@ -1,3 +1,4 @@
+
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { useCart } from '../../context/useCart';
 import { useEffect, useState } from 'react';
@@ -53,23 +54,17 @@ function CartPage() {
   // =========================
 
   const savedRestaurantSlug =
-    localStorage.getItem(
-      'restaurantSlug'
-    );
+    localStorage.getItem('restaurantSlug');
 
   const savedTableCode =
-    localStorage.getItem(
-      'restaurantTableCode'
-    );
+    localStorage.getItem('restaurantTableCode');
 
   // =========================
   // NOMOR MEJA DARI URL
   // =========================
 
   const params =
-    new URLSearchParams(
-      location.search
-    );
+    new URLSearchParams(location.search);
 
   const tableCodeFromUrl =
     params.get('table');
@@ -114,18 +109,9 @@ function CartPage() {
   // =========================
   // URL KEMBALI KE MENU
   // =========================
-  //
-  // Prioritaskan URL yang disimpan
-  // ketika QR pertama kali dibuka.
-  //
-  // Contoh:
-  // /menu/hoshi-ramen?table=HOSHI-001
-  //
 
   const savedMenuReturnUrl =
-    localStorage.getItem(
-      'menuReturnUrl'
-    );
+    localStorage.getItem('menuReturnUrl');
 
   const menuLink =
     savedMenuReturnUrl ||
@@ -142,10 +128,6 @@ function CartPage() {
   // =========================
   // URL KE HALAMAN ORDER
   // =========================
-  //
-  // Kita juga membawa kode meja
-  // ketika masuk ke halaman Order.
-  //
 
   const orderLink =
     currentTableCode
@@ -169,10 +151,7 @@ function CartPage() {
               to={menuLink}
               className="cart-back"
             >
-              <span>
-                ←
-              </span>
-
+              <span>←</span>
               Kembali ke menu
             </Link>
 
@@ -218,9 +197,7 @@ function CartPage() {
             >
               Lihat Menu
 
-              <span>
-                →
-              </span>
+              <span>→</span>
             </Link>
 
           </div>
@@ -247,10 +224,7 @@ function CartPage() {
             to={menuLink}
             className="cart-back"
           >
-            <span>
-              ←
-            </span>
-
+            <span>←</span>
             Kembali ke menu
           </Link>
 
@@ -303,189 +277,172 @@ function CartPage() {
 
             <div className="cart-list">
 
-              {cartItems.map(
-                (item, index) => {
+              {cartItems.map((item, index) => {
 
-                  const variantPrice =
-                    item.variant
-                      ? Number(
-                          item.variant.price
-                        ) || 0
-                      : 0;
+                const variantPrice =
+                  item.variant
+                    ? Number(item.variant.price) || 0
+                    : 0;
 
-                  const addonPrice =
-                    item.addons
-                      ? item.addons.reduce(
-                          (
-                            total,
-                            addon
-                          ) =>
-                            total +
-                            (
-                              Number(
-                                addon.price
-                              ) || 0
-                            ),
-                          0
-                        )
-                      : 0;
+                const addonPrice =
+                  item.addons
+                    ? item.addons.reduce(
+                        (total, addon) =>
+                          total +
+                          (Number(addon.price) || 0),
+                        0
+                      )
+                    : 0;
 
-                  const unitPrice =
-                    (
-                      Number(
-                        item.price
-                      ) || 0
-                    ) +
-                    variantPrice +
-                    addonPrice;
+                const unitPrice =
+                  (Number(item.price) || 0) +
+                  variantPrice +
+                  addonPrice;
 
-                  const itemTotal =
-                    unitPrice *
-                    item.quantity;
+                const itemTotal =
+                  unitPrice *
+                  (Number(item.quantity) || 0);
 
-                  return (
-                    <article
-                      className="cart-item"
-                      key={`${item.menuId}-${index}`}
-                    >
+                return (
+                  <article
+                    className="cart-item"
+                    key={`${item.menuId}-${index}`}
+                  >
 
-                      {/* INFO MENU */}
+                    {/* FOTO MENU */}
 
-                      <div className="cart-item-info">
+                    <div className="cart-item-image">
 
-                        <h3>
-                          {item.name}
-                        </h3>
+                      {item.image_url ? (
+                        <img
+                          src={item.image_url}
+                          alt={item.name}
+                          loading="lazy"
+                        />
+                      ) : (
+                        <div className="cart-item-image-placeholder">
+                          🍜
+                        </div>
+                      )}
 
-                        <div className="cart-item-details">
+                    </div>
 
-                          {item.variant && (
+                    {/* INFO MENU */}
+
+                    <div className="cart-item-info">
+
+                      <h3>
+                        {item.name}
+                      </h3>
+
+                      <div className="cart-item-details">
+
+                        {item.variant && (
+                          <div className="cart-detail-row">
+
+                            <span>
+                              Variant
+                            </span>
+
+                            <strong>
+                              {item.variant.name}
+                            </strong>
+
+                          </div>
+                        )}
+
+                        {item.addons &&
+                          item.addons.length > 0 && (
                             <div className="cart-detail-row">
 
                               <span>
-                                Variant
+                                Tambahan
                               </span>
 
                               <strong>
-                                {
-                                  item.variant
-                                    .name
-                                }
+                                {item.addons
+                                  .map((addon) => addon.name)
+                                  .join(', ')}
                               </strong>
 
                             </div>
                           )}
 
-                          {item.addons &&
-                            item.addons.length >
-                              0 && (
-                              <div className="cart-detail-row">
+                      </div>
 
-                                <span>
-                                  Tambahan
-                                </span>
+                      <div className="cart-unit-price">
 
-                                <strong>
-                                  {item.addons
-                                    .map(
-                                      (
-                                        addon
-                                      ) =>
-                                        addon.name
-                                    )
-                                    .join(
-                                      ', '
-                                    )}
-                                </strong>
+                        Rp{' '}
+                        {unitPrice.toLocaleString('id-ID')}
 
-                              </div>
-                            )}
-
-                        </div>
-
-                        <div className="cart-unit-price">
-
-                          Rp{' '}
-                          {unitPrice.toLocaleString(
-                            'id-ID'
-                          )}
-
-                          <span>
-                            {' '}
-                            / item
-                          </span>
-
-                        </div>
+                        <span>
+                          {' '}/ item
+                        </span>
 
                       </div>
 
-                      {/* ACTION */}
+                    </div>
 
-                      <div className="cart-item-action">
+                    {/* ACTION */}
 
-                        <div className="cart-quantity">
+                    <div className="cart-item-action">
 
-                          <button
-                            type="button"
-                            aria-label="Kurangi jumlah"
-                            onClick={() =>
-                              updateQuantity(
-                                index,
-                                item.quantity -
-                                  1
-                              )
-                            }
-                          >
-                            −
-                          </button>
-
-                          <span>
-                            {item.quantity}
-                          </span>
-
-                          <button
-                            type="button"
-                            aria-label="Tambah jumlah"
-                            onClick={() =>
-                              updateQuantity(
-                                index,
-                                item.quantity +
-                                  1
-                              )
-                            }
-                          >
-                            +
-                          </button>
-
-                        </div>
-
-                        <div className="cart-item-total">
-
-                          Rp{' '}
-                          {itemTotal.toLocaleString(
-                            'id-ID'
-                          )}
-
-                        </div>
+                      <div className="cart-quantity">
 
                         <button
                           type="button"
-                          className="cart-remove"
+                          aria-label="Kurangi jumlah"
                           onClick={() =>
-                            removeFromCart(
-                              index
+                            updateQuantity(
+                              index,
+                              item.quantity - 1
                             )
                           }
                         >
-                          Hapus
+                          −
+                        </button>
+
+                        <span>
+                          {item.quantity}
+                        </span>
+
+                        <button
+                          type="button"
+                          aria-label="Tambah jumlah"
+                          onClick={() =>
+                            updateQuantity(
+                              index,
+                              item.quantity + 1
+                            )
+                          }
+                        >
+                          +
                         </button>
 
                       </div>
 
-                    </article>
-                  );
-                }
-              )}
+                      <div className="cart-item-total">
+
+                        Rp{' '}
+                        {itemTotal.toLocaleString('id-ID')}
+
+                      </div>
+
+                      <button
+                        type="button"
+                        className="cart-remove"
+                        onClick={() =>
+                          removeFromCart(index)
+                        }
+                      >
+                        Hapus
+                      </button>
+
+                    </div>
+
+                  </article>
+                );
+              })}
 
             </div>
 
@@ -538,9 +495,7 @@ function CartPage() {
 
               <strong>
                 Rp{' '}
-                {totalPrice.toLocaleString(
-                  'id-ID'
-                )}
+                {totalPrice.toLocaleString('id-ID')}
               </strong>
 
             </div>

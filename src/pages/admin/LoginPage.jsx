@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 
@@ -8,6 +9,8 @@ import {
 } from "../../services/adminService";
 
 import { useAdminProfile } from "../../context/AdminProfileContext";
+
+import "./LoginPage.css";
 
 function LoginPage() {
   const navigate = useNavigate();
@@ -23,6 +26,10 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // =========================================================
+  // AMBIL DATA RESTORAN BERDASARKAN SLUG
+  // =========================================================
+
   useEffect(() => {
     const loadRestaurant = async () => {
       if (!slug) {
@@ -35,34 +42,21 @@ function LoginPage() {
         setRestaurantLoading(true);
         setError("");
 
-        const result =
-          await getRestaurantForAdminLogin(slug);
+        const result = await getRestaurantForAdminLogin(slug);
 
-        console.log(
-          "Response restoran:",
-          result
-        );
+        console.log("Response restoran:", result);
 
-        const restaurantData =
-          result?.data;
+        const restaurantData = result?.data;
 
         if (!restaurantData) {
-          throw new Error(
-            "Data restoran tidak ditemukan."
-          );
+          throw new Error("Data restoran tidak ditemukan.");
         }
 
-        setRestaurant(
-          restaurantData
-        );
+        setRestaurant(restaurantData);
       } catch (err) {
-        console.error(
-          "Gagal mengambil data restoran:",
-          err
-        );
+        console.error("Gagal mengambil data restoran:", err);
 
-        const backendMessage =
-          err?.response?.data?.message;
+        const backendMessage = err?.response?.data?.message;
 
         setError(
           backendMessage ||
@@ -83,14 +77,8 @@ function LoginPage() {
   const handleLogin = async (event) => {
     event.preventDefault();
 
-    if (
-      !email.trim() ||
-      !password.trim()
-    ) {
-      setError(
-        "Email dan password wajib diisi."
-      );
-
+    if (!email.trim() || !password.trim()) {
+      setError("Email dan password wajib diisi.");
       return;
     }
 
@@ -98,239 +86,117 @@ function LoginPage() {
       setLoading(true);
       setError("");
 
-      // ==========================================
       // LOGIN
-      // ==========================================
+      const result = await loginAdmin({
+        email: email.trim(),
+        password,
+      });
 
-      const result =
-        await loginAdmin({
-          email: email.trim(),
-          password,
-        });
-
-      console.log(
-        "Response login:",
-        result
-      );
+      console.log("Response login:", result);
 
       if (!result?.token) {
-        throw new Error(
-          "Token login tidak ditemukan."
-        );
+        throw new Error("Token login tidak ditemukan.");
       }
 
-      // ==========================================
       // BERSIHKAN DATA LOGIN LAMA
-      // ==========================================
+      localStorage.removeItem("adminUser");
+      localStorage.removeItem("adminProfile");
+      localStorage.removeItem("adminRestaurant");
 
-      localStorage.removeItem(
-        "adminUser"
-      );
-
-      localStorage.removeItem(
-        "adminProfile"
-      );
-
-      localStorage.removeItem(
-        "adminRestaurant"
-      );
-
-      // ==========================================
       // SIMPAN TOKEN BARU
-      // ==========================================
+      localStorage.setItem("adminToken", result.token);
 
-      localStorage.setItem(
-        "adminToken",
-        result.token
-      );
-
-      // ==========================================
       // AMBIL DATA ADMIN
-      // ==========================================
+      const meResult = await getMe();
 
-      const meResult =
-        await getMe();
+      console.log("Response /me:", meResult);
 
-      console.log(
-        "Response /me:",
-        meResult
-      );
-
-      const adminUser =
-        meResult?.data;
+      const adminUser = meResult?.data;
 
       if (!adminUser) {
-        throw new Error(
-          "Data admin tidak ditemukan."
-        );
+        throw new Error("Data admin tidak ditemukan.");
       }
 
-      console.log(
-        "Admin yang login:",
-        adminUser
-      );
+      console.log("Admin yang login:", adminUser);
 
-      // ==========================================
       // CEK ADMIN TERHUBUNG KE RESTORAN
-      // ==========================================
-
       if (!adminUser.restaurant_id) {
         setError(
           "Akun admin belum terhubung ke restoran. Silakan hubungkan akun admin dengan restoran terlebih dahulu."
         );
 
-        localStorage.removeItem(
-          "adminToken"
-        );
-
-        localStorage.removeItem(
-          "adminUser"
-        );
-
-        localStorage.removeItem(
-          "adminProfile"
-        );
-
-        localStorage.removeItem(
-          "adminRestaurant"
-        );
+        localStorage.removeItem("adminToken");
+        localStorage.removeItem("adminUser");
+        localStorage.removeItem("adminProfile");
+        localStorage.removeItem("adminRestaurant");
 
         return;
       }
 
-      // ==========================================
       // CEK RESTORAN SESUAI URL
-      // ==========================================
-
       if (
         restaurant?.id &&
-        Number(
-          adminUser.restaurant_id
-        ) !==
-          Number(
-            restaurant.id
-          )
+        Number(adminUser.restaurant_id) !== Number(restaurant.id)
       ) {
         setError(
           `Akun admin ini tidak terhubung dengan restoran ${restaurant.name}.`
         );
 
-        localStorage.removeItem(
-          "adminToken"
-        );
-
-        localStorage.removeItem(
-          "adminUser"
-        );
-
-        localStorage.removeItem(
-          "adminProfile"
-        );
-
-        localStorage.removeItem(
-          "adminRestaurant"
-        );
+        localStorage.removeItem("adminToken");
+        localStorage.removeItem("adminUser");
+        localStorage.removeItem("adminProfile");
+        localStorage.removeItem("adminRestaurant");
 
         return;
       }
 
-      // ==========================================
       // SIMPAN DATA ADMIN
-      // ==========================================
-
       localStorage.setItem(
         "adminUser",
-        JSON.stringify(
-          adminUser
-        )
+        JSON.stringify(adminUser)
       );
 
-      // ==========================================
       // SIMPAN RESTORAN AKTIF
-      // ==========================================
-
       if (restaurant) {
         localStorage.setItem(
           "adminRestaurant",
-          JSON.stringify(
-            restaurant
-          )
+          JSON.stringify(restaurant)
         );
       }
 
-      // ==========================================
       // AMBIL FOTO PROFIL YANG PERNAH DISIMPAN
-      // ==========================================
+      const adminEmail = (
+        adminUser?.email || email
+      )
+        .trim()
+        .toLowerCase();
 
-      const adminEmail =
-        (
-          adminUser?.email ||
-          email
-        )
-          .trim()
-          .toLowerCase();
+      const photoStorageKey = `adminProfilePhoto_${adminEmail}`;
 
-      const photoStorageKey =
-        `adminProfilePhoto_${adminEmail}`;
-
-      const savedProfilePhoto =
-        localStorage.getItem(
-          photoStorageKey
-        );
-
-      console.log(
-        "Key foto profil:",
+      const savedProfilePhoto = localStorage.getItem(
         photoStorageKey
       );
 
+      console.log("Key foto profil:", photoStorageKey);
+
       console.log(
         "Foto profil tersimpan:",
-        savedProfilePhoto
-          ? "Ada"
-          : "Tidak ada"
+        savedProfilePhoto ? "Ada" : "Tidak ada"
       );
 
-      // ==========================================
       // UPDATE ADMIN PROFILE CONTEXT
-      // ==========================================
-
       const updatedProfile = {
-        name:
-          adminUser?.name ||
-          "Admin",
-
-        email:
-          adminUser?.email ||
-          "",
-
-        role:
-          adminUser?.role ||
-          "Administrator",
-
-        photo:
-          savedProfilePhoto ||
-          adminUser?.photo ||
-          null,
-
-        restaurant:
-          restaurant ||
-          adminUser?.restaurant ||
-          null,
+        name: adminUser?.name || "Admin",
+        email: adminUser?.email || "",
+        role: adminUser?.role || "Administrator",
+        photo: savedProfilePhoto || adminUser?.photo || null,
+        restaurant: restaurant || adminUser?.restaurant || null,
       };
 
-      updateProfile(
-        updatedProfile
-      );
+      updateProfile(updatedProfile);
 
-      console.log(
-        "Restaurant ID:",
-        adminUser.restaurant_id
-      );
-
-      console.log(
-        "Restaurant aktif:",
-        restaurant
-      );
+      console.log("Restaurant ID:", adminUser.restaurant_id);
+      console.log("Restaurant aktif:", restaurant);
 
       console.log(
         "Foto profil aktif:",
@@ -344,34 +210,19 @@ function LoginPage() {
         updatedProfile
       );
 
-      // ==========================================
       // MASUK DASHBOARD
-      // ==========================================
-
-      navigate(
-        "/admin/dashboard"
-      );
+      navigate("/admin/dashboard");
     } catch (err) {
-      console.error(
-        "Gagal login:",
-        err
-      );
+      console.error("Gagal login:", err);
 
-      const backendMessage =
-        err?.response?.data?.message;
+      const backendMessage = err?.response?.data?.message;
 
       if (backendMessage) {
-        setError(
-          backendMessage
-        );
-
+        setError(backendMessage);
         return;
       }
 
-      setError(
-        err?.message ||
-          "Email atau password salah."
-      );
+      setError(err?.message || "Email atau password salah.");
     } finally {
       setLoading(false);
     }
@@ -386,19 +237,36 @@ function LoginPage() {
       <main className="admin-login-page">
         <div className="admin-login-container">
           <div className="admin-login-card">
-            <div className="admin-login-header">
+
+            <section className="admin-login-brand">
               <div className="admin-login-logo">
                 R
               </div>
 
-              <h1>
-                Memuat...
-              </h1>
+              <h2>RESTAURANT</h2>
 
-              <p>
-                Sedang mengambil informasi restoran.
-              </p>
-            </div>
+              <div className="admin-brand-divider"></div>
+
+              <p>Restaurant Management System</p>
+              <span className="admin-brand-caption">
+                Admin Portal
+              </span>
+            </section>
+
+            <section className="admin-login-content">
+              <div className="admin-login-header">
+                <span className="admin-login-label">
+                  PLEASE WAIT
+                </span>
+
+                <h1>Memuat...</h1>
+
+                <p>
+                  Sedang mengambil informasi restoran.
+                </p>
+              </div>
+            </section>
+
           </div>
         </div>
       </main>
@@ -413,40 +281,24 @@ function LoginPage() {
     <main className="admin-login-page">
       <div className="admin-login-container">
         <div className="admin-login-card">
-          <div className="admin-login-header">
-            <div
-              className="admin-login-logo"
-              style={{
-                overflow: "hidden",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
+
+          {/* =====================================
+              BAGIAN KIRI - IDENTITAS RESTORAN
+          ====================================== */}
+
+          <section className="admin-login-brand">
+            <div className="admin-login-logo">
               {restaurant?.logo ? (
                 <img
-                  src={
-                    restaurant.logo
-                  }
-                  alt={
-                    restaurant?.name ||
-                    "Restaurant"
-                  }
-                  style={{
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                  }}
+                  src={restaurant.logo}
+                  alt={restaurant?.name || "Restaurant"}
                 />
               ) : (
                 <span>
                   {restaurant?.name
                     ? restaurant.name
                         .split(" ")
-                        .map(
-                          (word) =>
-                            word[0]
-                        )
+                        .map((word) => word[0])
                         .join("")
                         .slice(0, 2)
                         .toUpperCase()
@@ -455,91 +307,92 @@ function LoginPage() {
               )}
             </div>
 
-            <p className="admin-login-label">
-              {restaurant?.name ||
-                "RESTAURANT"}
-            </p>
+            <h2>
+              {restaurant?.name || "RESTAURANT"}
+            </h2>
 
-            <h1>
-              Admin Login
-            </h1>
+            <div className="admin-brand-divider"></div>
 
             <p>
-              Masuk untuk mengelola restoran.
+              Restaurant Management System
             </p>
-          </div>
 
-          {error && (
-            <div className="admin-login-error">
-              {error}
-            </div>
-          )}
+            <span className="admin-brand-caption">
+              Admin Portal
+            </span>
+          </section>
 
-          <form
-            className="admin-login-form"
-            onSubmit={
-              handleLogin
-            }
-          >
-            <div className="admin-form-group">
-              <label htmlFor="admin-email">
-                Email
-              </label>
+          {/* =====================================
+              BAGIAN KANAN - FORM LOGIN
+          ====================================== */}
 
-              <input
-                id="admin-email"
-                type="email"
-                placeholder="Masukkan email"
-                value={email}
-                onChange={(
-                  event
-                ) => {
-                  setEmail(
-                    event.target
-                      .value
-                  );
+          <section className="admin-login-content">
+            <div className="admin-login-header">
+              <span className="admin-login-label">
+                WELCOME BACK
+              </span>
 
-                  setError("");
-                }}
-              />
+              <h1>Admin Login</h1>
+
+              <p>
+                Masuk untuk mengelola restoran.
+              </p>
             </div>
 
-            <div className="admin-form-group">
-              <label htmlFor="admin-password">
-                Password
-              </label>
+            {error && (
+              <div className="admin-login-error">
+                {error}
+              </div>
+            )}
 
-              <input
-                id="admin-password"
-                type="password"
-                placeholder="Masukkan password"
-                value={password}
-                onChange={(
-                  event
-                ) => {
-                  setPassword(
-                    event.target
-                      .value
-                  );
-
-                  setError("");
-                }}
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="admin-login-button"
-              disabled={
-                loading ||
-                !restaurant
-              }
+            <form
+              className="admin-login-form"
+              onSubmit={handleLogin}
             >
-              {loading
-                ? "Memproses..."
-                : "Masuk"}
-            </button>
-          </form>
+              <div className="admin-form-group">
+                <label htmlFor="admin-email">
+                  Email
+                </label>
+
+                <input
+                  id="admin-email"
+                  type="email"
+                  placeholder="Masukkan email"
+                  value={email}
+                  onChange={(event) => {
+                    setEmail(event.target.value);
+                    setError("");
+                  }}
+                />
+              </div>
+
+              <div className="admin-form-group">
+                <label htmlFor="admin-password">
+                  Password
+                </label>
+
+                <input
+                  id="admin-password"
+                  type="password"
+                  placeholder="Masukkan password"
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value);
+                    setError("");
+                  }}
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="admin-login-button"
+                disabled={loading || !restaurant}
+              >
+                {loading ? "Memproses..." : "Masuk"}
+              </button>
+            </form>
+          </section>
+
         </div>
       </div>
     </main>

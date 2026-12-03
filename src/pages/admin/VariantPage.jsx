@@ -11,6 +11,8 @@ import {
   deleteVariant,
 } from "../../services/variantService";
 
+import "./VariantPage.css";
+
 function VariantPage() {
   // ========================================
   // DATA

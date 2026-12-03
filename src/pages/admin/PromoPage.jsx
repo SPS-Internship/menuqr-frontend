@@ -1,5 +1,7 @@
+
 import { useEffect, useMemo, useState } from "react";
 import AdminSidebar from "../../components/admin/AdminSidebar";
+import "./PromoPage.css";
 
 import {
   getPromos,
@@ -8,54 +10,9 @@ import {
   deletePromo,
 } from "../../services/promoService";
 
-
-function PromoStatusBadge({ status }) {
-  const styles = {
-    Aktif: {
-      background: "#e8f6ed",
-      color: "#167344",
-    },
-
-    Terjadwal: {
-      background: "#e9efff",
-      color: "#315fd4",
-    },
-
-    Berakhir: {
-      background: "#f2f2f4",
-      color: "#777783",
-    },
-  };
-
-  const style = styles[status] || styles.Berakhir;
-
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: "6px",
-        padding: "5px 10px",
-        borderRadius: "20px",
-        fontSize: "11px",
-        fontWeight: 600,
-        background: style.background,
-        color: style.color,
-      }}
-    >
-      <span
-        style={{
-          width: "6px",
-          height: "6px",
-          borderRadius: "50%",
-          background: "currentColor",
-        }}
-      />
-
-      {status}
-    </span>
-  );
-}
+// =========================================================
+// HELPER
+// =========================================================
 
 function formatRupiah(value) {
   const number = Number(value) || 0;
@@ -68,9 +25,7 @@ function formatDate(date) {
 
   const parsedDate = new Date(date);
 
-  if (Number.isNaN(parsedDate.getTime())) {
-    return "-";
-  }
+  if (Number.isNaN(parsedDate.getTime())) return "-";
 
   return parsedDate.toLocaleDateString("id-ID", {
     day: "2-digit",
@@ -106,65 +61,35 @@ function getPromoStatus(promo) {
 }
 
 function getRemainingText(promo, status) {
-  if (status === "Berakhir") {
-    return "Kedaluwarsa";
-  }
+  if (status === "Berakhir") return "Kedaluwarsa";
 
   if (status === "Terjadwal") {
-    if (!promo.starts_at) {
-      return "Belum dimulai";
-    }
+    if (!promo.starts_at) return "Belum dimulai";
 
-    const now = new Date();
-    const start = new Date(promo.starts_at);
+    const difference =
+      new Date(promo.starts_at).getTime() - Date.now();
 
-    const difference = start.getTime() - now.getTime();
+    const days = Math.ceil(difference / (1000 * 60 * 60 * 24));
 
-    const days = Math.ceil(
-      difference / (1000 * 60 * 60 * 24)
-    );
-
-    if (days <= 0) {
-      return "Segera dimulai";
-    }
-
-    return `Dimulai dalam ${days} hari`;
+    return days <= 0
+      ? "Segera dimulai"
+      : `Dimulai dalam ${days} hari`;
   }
 
-  if (!promo.ends_at) {
-    return "Tanpa batas waktu";
-  }
+  if (!promo.ends_at) return "Tanpa batas waktu";
 
-  const now = new Date();
-  const end = new Date(promo.ends_at);
+  const difference =
+    new Date(promo.ends_at).getTime() - Date.now();
 
-  const difference = end.getTime() - now.getTime();
+  const days = Math.ceil(difference / (1000 * 60 * 60 * 24));
 
-  const days = Math.ceil(
-    difference / (1000 * 60 * 60 * 24)
-  );
-
-  if (days <= 0) {
-    return "Berakhir hari ini";
-  }
-
-  return `Sisa ${days} hari`;
-}
-
-function getPromoIcon(type) {
-  if (type === "percentage") {
-    return "%";
-  }
-
-  return "Rp";
+  return days <= 0
+    ? "Berakhir hari ini"
+    : `Sisa ${days} hari`;
 }
 
 function getPromoTypeLabel(type) {
-  if (type === "percentage") {
-    return "Persentase";
-  }
-
-  return "Potongan Tetap";
+  return type === "percentage" ? "Persentase" : "Potongan Tetap";
 }
 
 function formatPromoValue(promo) {
@@ -182,20 +107,64 @@ function getErrorMessage(error) {
 
   if (error?.response?.data?.errors) {
     const errors = error.response.data.errors;
-
     const firstError = Object.values(errors)?.[0];
 
-    if (Array.isArray(firstError)) {
-      return firstError[0];
-    }
-
-    if (typeof firstError === "string") {
-      return firstError;
-    }
+    if (Array.isArray(firstError)) return firstError[0];
+    if (typeof firstError === "string") return firstError;
   }
 
   return "Terjadi kesalahan. Silakan coba lagi.";
 }
+
+function getCurrentAdminRestaurant() {
+  try {
+    const storedRestaurant = localStorage.getItem("adminRestaurant");
+    const storedAdmin = localStorage.getItem("adminUser");
+
+    const restaurant = storedRestaurant
+      ? JSON.parse(storedRestaurant)
+      : null;
+
+    const admin = storedAdmin
+      ? JSON.parse(storedAdmin)
+      : null;
+
+    return {
+      restaurant: restaurant?.data || restaurant || null,
+      restaurantId:
+        restaurant?.data?.id ||
+        restaurant?.id ||
+        restaurant?.restaurant_id ||
+        admin?.restaurant_id ||
+        admin?.restaurant?.id ||
+        null,
+    };
+  } catch (error) {
+    console.error("Gagal membaca data restaurant admin:", error);
+
+    return {
+      restaurant: null,
+      restaurantId: null,
+    };
+  }
+}
+
+// =========================================================
+// STATUS BADGE
+// =========================================================
+
+function PromoStatusBadge({ status }) {
+  return (
+    <span className={`promo-status-badge promo-status-${status.toLowerCase()}`}>
+      <span className="promo-status-dot" />
+      {status}
+    </span>
+  );
+}
+
+// =========================================================
+// PROMO PAGE
+// =========================================================
 
 function PromoPage() {
   const [promos, setPromos] = useState([]);
@@ -205,7 +174,6 @@ function PromoPage() {
   const [search, setSearch] = useState("");
 
   const [showModal, setShowModal] = useState(false);
-
   const [editingPromo, setEditingPromo] = useState(null);
 
   const [loading, setLoading] = useState(true);
@@ -213,10 +181,6 @@ function PromoPage() {
 
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
-
-  // =========================================================
-  // FORM
-  // =========================================================
 
   const [form, setForm] = useState({
     restaurant_id: "",
@@ -234,48 +198,6 @@ function PromoPage() {
   // FETCH DATA
   // =========================================================
 
-  const getCurrentAdminRestaurant = () => {
-    try {
-      const storedRestaurant =
-        localStorage.getItem("adminRestaurant");
-
-      const storedAdmin =
-        localStorage.getItem("adminUser");
-
-      const restaurant = storedRestaurant
-        ? JSON.parse(storedRestaurant)
-        : null;
-
-      const admin = storedAdmin
-        ? JSON.parse(storedAdmin)
-        : null;
-
-      return {
-        restaurant:
-          restaurant?.data ||
-          restaurant ||
-          null,
-        restaurantId:
-          restaurant?.data?.id ||
-          restaurant?.id ||
-          restaurant?.restaurant_id ||
-          admin?.restaurant_id ||
-          admin?.restaurant?.id ||
-          null,
-      };
-    } catch (error) {
-      console.error(
-        "Gagal membaca data restaurant admin:",
-        error
-      );
-
-      return {
-        restaurant: null,
-        restaurantId: null,
-      };
-    }
-  };
-
   const fetchData = async () => {
     try {
       setLoading(true);
@@ -291,34 +213,20 @@ function PromoPage() {
       const promoData =
         promoResponse?.data || promoResponse || [];
 
-      const currentRestaurantId = Number(
-        restaurantId
-      );
+      const currentRestaurantId = Number(restaurantId);
 
       const filteredPromoData =
-        Array.isArray(promoData) &&
-        currentRestaurantId
+        Array.isArray(promoData) && currentRestaurantId
           ? promoData.filter(
               (promo) =>
-                Number(promo.restaurant_id) ===
-                currentRestaurantId
+                Number(promo.restaurant_id) === currentRestaurantId
             )
           : [];
 
-      setPromos(
-        Array.isArray(filteredPromoData)
-          ? filteredPromoData
-          : []
-      );
+      setPromos(filteredPromoData);
     } catch (error) {
-      console.error(
-        "Gagal mengambil data promo:",
-        error
-      );
-
-      setErrorMessage(
-        getErrorMessage(error)
-      );
+      console.error("Gagal mengambil data promo:", error);
+      setErrorMessage(getErrorMessage(error));
     } finally {
       setLoading(false);
     }
@@ -352,14 +260,13 @@ function PromoPage() {
   };
 
   // =========================================================
-  // OPEN ADD MODAL
+  // ADD PROMO
   // =========================================================
 
   const openAddModal = () => {
     setEditingPromo(null);
 
-    const { restaurantId } =
-      getCurrentAdminRestaurant();
+    const { restaurantId } = getCurrentAdminRestaurant();
 
     setForm({
       restaurant_id: restaurantId || "",
@@ -378,7 +285,7 @@ function PromoPage() {
   };
 
   // =========================================================
-  // OPEN EDIT MODAL
+  // EDIT PROMO
   // =========================================================
 
   const openEditModal = (promo) => {
@@ -389,37 +296,19 @@ function PromoPage() {
         getCurrentAdminRestaurant().restaurantId ||
         promo.restaurant_id ||
         "",
-
-      // FIX:
-      // Nama promo sekarang ikut dimasukkan
-      name:
-        promo.name || "",
-
-      // FIX:
-      // Kode promo sekarang ikut dimasukkan
-      code:
-        promo.code || "",
-
+      name: promo.name || "",
+      code: promo.code || "",
       is_active:
-        promo.is_active === true ||
-        promo.is_active === 1,
-
+        promo.is_active === true || promo.is_active === 1,
       starts_at: promo.starts_at
         ? promo.starts_at.substring(0, 16)
         : "",
-
       ends_at: promo.ends_at
         ? promo.ends_at.substring(0, 16)
         : "",
-
-      min_order:
-        promo.min_order ?? "",
-
-      type:
-        promo.type || "percentage",
-
-      value:
-        promo.value ?? "",
+      min_order: promo.min_order ?? "",
+      type: promo.type || "percentage",
+      value: promo.value ?? "",
     });
 
     setErrorMessage("");
@@ -444,12 +333,9 @@ function PromoPage() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-
     setErrorMessage("");
 
-    // Restaurant otomatis mengikuti akun admin
-    const { restaurantId } =
-      getCurrentAdminRestaurant();
+    const { restaurantId } = getCurrentAdminRestaurant();
 
     if (!restaurantId) {
       setErrorMessage(
@@ -458,35 +344,25 @@ function PromoPage() {
       return;
     }
 
-    // Nama promo wajib diisi
     if (!form.name.trim()) {
-      setErrorMessage(
-        "Nama promo harus diisi."
-      );
+      setErrorMessage("Nama promo harus diisi.");
       return;
     }
 
-    // Kode promo wajib diisi
     if (!form.code.trim()) {
-      setErrorMessage(
-        "Kode promo harus diisi."
-      );
+      setErrorMessage("Kode promo harus diisi.");
       return;
     }
 
-    // Nilai diskon wajib diisi
     if (
       form.value === "" ||
       form.value === null ||
       form.value === undefined
     ) {
-      setErrorMessage(
-        "Nilai diskon harus diisi."
-      );
+      setErrorMessage("Nilai diskon harus diisi.");
       return;
     }
 
-    // Persentase maksimal 100
     if (
       form.type === "percentage" &&
       Number(form.value) > 100
@@ -497,15 +373,11 @@ function PromoPage() {
       return;
     }
 
-    // Nilai diskon tidak boleh negatif
     if (Number(form.value) < 0) {
-      setErrorMessage(
-        "Nilai diskon tidak boleh kurang dari 0."
-      );
+      setErrorMessage("Nilai diskon tidak boleh kurang dari 0.");
       return;
     }
 
-    // Minimum pembelian tidak boleh negatif
     if (Number(form.min_order) < 0) {
       setErrorMessage(
         "Minimum pembelian tidak boleh kurang dari 0."
@@ -513,12 +385,10 @@ function PromoPage() {
       return;
     }
 
-    // Tanggal selesai tidak boleh lebih awal
     if (
       form.starts_at &&
       form.ends_at &&
-      new Date(form.ends_at) <
-        new Date(form.starts_at)
+      new Date(form.ends_at) < new Date(form.starts_at)
     ) {
       setErrorMessage(
         "Tanggal berakhir tidak boleh sebelum tanggal mulai."
@@ -529,69 +399,26 @@ function PromoPage() {
     try {
       setSaving(true);
 
-      // =====================================================
-      // PAYLOAD
-      // =====================================================
-
       const payload = {
         restaurant_id: restaurantId,
-
-        // FIX:
-        // name sekarang dikirim ke backend
         name: form.name.trim(),
-
-        // FIX:
-        // code sekarang dikirim ke backend
         code: form.code.trim().toUpperCase(),
-
         is_active: Boolean(form.is_active),
-
-        starts_at: form.starts_at
-          ? form.starts_at
-          : null,
-
-        ends_at: form.ends_at
-          ? form.ends_at
-          : null,
-
-        min_order:
-          Number(form.min_order) || 0,
-
+        starts_at: form.starts_at || null,
+        ends_at: form.ends_at || null,
+        min_order: Number(form.min_order) || 0,
         type: form.type,
-
         value: Number(form.value),
       };
 
-      console.log(
-        "Payload promo:",
-        payload
-      );
-
-      // =====================================================
-      // UPDATE
-      // =====================================================
+      console.log("Payload promo:", payload);
 
       if (editingPromo) {
-        await updatePromo(
-          editingPromo.id,
-          payload
-        );
-
-        showSuccess(
-          "Promo berhasil diperbarui."
-        );
-      }
-
-      // =====================================================
-      // CREATE
-      // =====================================================
-
-      else {
+        await updatePromo(editingPromo.id, payload);
+        showSuccess("Promo berhasil diperbarui.");
+      } else {
         await createPromo(payload);
-
-        showSuccess(
-          "Promo berhasil ditambahkan."
-        );
+        showSuccess("Promo berhasil ditambahkan.");
       }
 
       setShowModal(false);
@@ -599,14 +426,8 @@ function PromoPage() {
 
       await fetchData();
     } catch (error) {
-      console.error(
-        "Gagal menyimpan promo:",
-        error
-      );
-
-      setErrorMessage(
-        getErrorMessage(error)
-      );
+      console.error("Gagal menyimpan promo:", error);
+      setErrorMessage(getErrorMessage(error));
     } finally {
       setSaving(false);
     }
@@ -621,29 +442,19 @@ function PromoPage() {
       `Apakah kamu yakin ingin menghapus promo "${promo.code}"?`
     );
 
-    if (!confirmed) {
-      return;
-    }
+    if (!confirmed) return;
 
     try {
       setErrorMessage("");
 
       await deletePromo(promo.id);
 
-      showSuccess(
-        "Promo berhasil dihapus."
-      );
+      showSuccess("Promo berhasil dihapus.");
 
       await fetchData();
     } catch (error) {
-      console.error(
-        "Gagal menghapus promo:",
-        error
-      );
-
-      setErrorMessage(
-        getErrorMessage(error)
-      );
+      console.error("Gagal menghapus promo:", error);
+      setErrorMessage(getErrorMessage(error));
     }
   };
 
@@ -658,1140 +469,381 @@ function PromoPage() {
     }));
   }, [promos]);
 
-  // =========================================================
-  // COUNTS
-  // =========================================================
-
   const activeCount = promoWithStatus.filter(
-    (promo) =>
-      promo.status === "Aktif"
+    (promo) => promo.status === "Aktif"
   ).length;
 
   const scheduledCount = promoWithStatus.filter(
-    (promo) =>
-      promo.status === "Terjadwal"
+    (promo) => promo.status === "Terjadwal"
   ).length;
 
   const expiredCount = promoWithStatus.filter(
-    (promo) =>
-      promo.status === "Berakhir"
+    (promo) => promo.status === "Berakhir"
   ).length;
 
   // =========================================================
   // FILTER
   // =========================================================
 
-  const filteredPromos =
-    promoWithStatus.filter(
-      (promo) => {
-        const matchesTab =
-          activeTab === "Semua" ||
-          (activeTab === "Aktif" &&
-            promo.status === "Aktif") ||
-          (activeTab === "Terjadwal" &&
-            promo.status === "Terjadwal") ||
-          (activeTab === "Berakhir" &&
-            promo.status === "Berakhir");
+  const filteredPromos = promoWithStatus.filter((promo) => {
+    const matchesTab =
+      activeTab === "Semua" ||
+      (activeTab === "Aktif" && promo.status === "Aktif") ||
+      (activeTab === "Terjadwal" &&
+        promo.status === "Terjadwal") ||
+      (activeTab === "Berakhir" &&
+        promo.status === "Berakhir");
 
-        const keyword =
-          search.toLowerCase().trim();
+    const keyword = search.toLowerCase().trim();
 
-        const matchesSearch =
-          String(promo.name || "")
-            .toLowerCase()
-            .includes(keyword) ||
-          String(promo.code || "")
-            .toLowerCase()
-            .includes(keyword);
+    const matchesSearch =
+      String(promo.name || "").toLowerCase().includes(keyword) ||
+      String(promo.code || "").toLowerCase().includes(keyword);
 
-        return (
-          matchesTab &&
-          matchesSearch
-        );
-      }
-    );
+    return matchesTab && matchesSearch;
+  });
 
   // =========================================================
   // RENDER
   // =========================================================
 
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        background: "#f8f7fc",
-        color: "#252532",
-      }}
-    >
-      {/* =====================================================
-          SIDEBAR
-      ====================================================== */}
-
+    <div className="promo-page">
       <AdminSidebar />
 
-      {/* =====================================================
-          MAIN CONTENT
-      ====================================================== */}
+      <main className="promo-main">
+        {/* HEADER */}
 
-      <main
-        style={{
-          marginLeft: "240px",
-          minHeight: "100vh",
-          padding: "32px 32px 45px",
-          boxSizing: "border-box",
-        }}
-      >
-        {/* =====================================================
-            PAGE HEADER
-        ====================================================== */}
-
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "flex-start",
-            marginBottom: "26px",
-          }}
-        >
-          <div>
-            {/* Breadcrumb */}
-
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: "9px",
-                marginBottom: "8px",
-                fontSize: "11px",
-              }}
-            >
-              <span
-                style={{
-                  color: "#94132f",
-                  fontWeight: 700,
-                  letterSpacing: "0.6px",
-                }}
-              >
-                KAMPANYE & PENAWARAN
-              </span>
-
-              <span
-                style={{
-                  color: "#b5b4bd",
-                }}
-              >
-                •
-              </span>
-
-              <span
-                style={{
-                  color: "#777681",
-                }}
-              >
-                Shibui Dining Management
+        <header className="promo-header">
+          <div className="promo-heading">
+            <div className="promo-breadcrumb">
+              <span>KAMPANYE & PENAWARAN</span>
+              <span className="promo-breadcrumb-separator">•</span>
+              <span>
+                {adminRestaurant?.name ||
+                  adminRestaurant?.nama ||
+                  adminRestaurant?.slug ||
+                  "Restaurant Management"}
               </span>
             </div>
 
-            {/* Title */}
+            <h1>Promosi</h1>
 
-            <h1
-              style={{
-                margin: 0,
-                fontSize: "32px",
-                lineHeight: 1.15,
-                fontWeight: 700,
-                letterSpacing: "-0.8px",
-              }}
-            >
-              Promosi
-            </h1>
-
-            <p
-              style={{
-                margin: "7px 0 0",
-                color: "#777681",
-                fontSize: "14px",
-                lineHeight: 1.5,
-              }}
-            >
-              Kelola promo restoran, diskon musiman,
-              <br />
-              voucher meja, dan loyalty dining.
+            <p>
+              Kelola promo restoran, diskon, voucher,
+              dan penawaran khusus pelanggan.
             </p>
           </div>
 
-          {/* =====================================================
-              STAT CARDS
-          ====================================================== */}
-
-          <div
-            style={{
-              display: "flex",
-              gap: "12px",
-              paddingTop: "24px",
-            }}
-          >
-            {/* PROMO BERJALAN */}
-
-            <div
-              style={{
-                width: "178px",
-                minHeight: "68px",
-                padding: "12px 14px",
-                borderRadius: "9px",
-                background: "#f0f1fa",
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-                boxSizing: "border-box",
-              }}
-            >
-              <div
-                style={{
-                  width: "40px",
-                  height: "40px",
-                  borderRadius: "12px",
-                  background: "#dceaea",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "19px",
-                  flexShrink: 0,
-                }}
-              >
-                ⚡
+          <div className="promo-header-stats">
+            <div className="promo-stat-card">
+              <div className="promo-stat-icon promo-stat-icon-active">
+                %
               </div>
-
               <div>
-                <div
-                  style={{
-                    fontSize: "10px",
-                    color: "#777681",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.6px",
-                    fontWeight: 600,
-                  }}
-                >
-                  PROMO BERJALAN
-                </div>
-
-                <strong
-                  style={{
-                    display: "block",
-                    marginTop: "3px",
-                    fontSize: "16px",
-                    color: "#252532",
-                  }}
-                >
-                  {activeCount} Aktif
-                </strong>
+                <span>Promo Berjalan</span>
+                <strong>{activeCount} Aktif</strong>
               </div>
             </div>
 
-            {/* TOTAL PROMO */}
-
-            <div
-              style={{
-                width: "178px",
-                minHeight: "68px",
-                padding: "12px 14px",
-                borderRadius: "9px",
-                background: "#f0f1fa",
-                display: "flex",
-                alignItems: "center",
-                gap: "12px",
-                boxSizing: "border-box",
-              }}
-            >
-              <div
-                style={{
-                  width: "40px",
-                  height: "40px",
-                  borderRadius: "12px",
-                  background: "#f4e4e8",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  fontSize: "19px",
-                  flexShrink: 0,
-                }}
-              >
-                🎁
+            <div className="promo-stat-card">
+              <div className="promo-stat-icon promo-stat-icon-total">
+                <span>✦</span>
               </div>
-
               <div>
-                <div
-                  style={{
-                    fontSize: "10px",
-                    color: "#777681",
-                    textTransform: "uppercase",
-                    letterSpacing: "0.6px",
-                    fontWeight: 600,
-                  }}
-                >
-                  TOTAL PROMO
-                </div>
-
-                <strong
-                  style={{
-                    display: "block",
-                    marginTop: "3px",
-                    fontSize: "16px",
-                    color: "#252532",
-                  }}
-                >
-                  {promos.length}
-                </strong>
+                <span>Total Promo</span>
+                <strong>{promos.length}</strong>
               </div>
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* =====================================================
-            ERROR MESSAGE
-        ====================================================== */}
+        {/* NOTIFICATIONS */}
 
         {errorMessage && !showModal && (
-          <div
-            style={{
-              marginBottom: "18px",
-              padding: "12px 15px",
-              borderRadius: "7px",
-              background: "#fff0f0",
-              border: "1px solid #ffd3d3",
-              color: "#b42323",
-              fontSize: "12px",
-            }}
-          >
+          <div className="promo-alert promo-alert-error">
+            <span>!</span>
             {errorMessage}
           </div>
         )}
 
-        {/* =====================================================
-            SUCCESS MESSAGE
-        ====================================================== */}
-
         {successMessage && (
-          <div
-            style={{
-              marginBottom: "18px",
-              padding: "12px 15px",
-              borderRadius: "7px",
-              background: "#eaf8ef",
-              border: "1px solid #ccebd8",
-              color: "#167344",
-              fontSize: "12px",
-            }}
-          >
+          <div className="promo-alert promo-alert-success">
+            <span>✓</span>
             {successMessage}
           </div>
         )}
 
-        {/* =====================================================
-            RECOMMENDATION BANNER
-        ====================================================== */}
+        {/* BANNER */}
 
-        <section
-          style={{
-            position: "relative",
-            minHeight: "174px",
-            marginBottom: "24px",
-            borderRadius: "10px",
-            overflow: "hidden",
-            background:
-              "linear-gradient(100deg, #f1f2fb 0%, #f0f1fa 64%, #dedee7 64%)",
-            boxSizing: "border-box",
-          }}
-        >
-          <div
-            style={{
-              position: "absolute",
-              right: "58px",
-              top: "16px",
-              width: "110px",
-              height: "110px",
-              borderRadius: "50%",
-              background:
-                "rgba(255,255,255,0.18)",
-            }}
-          />
-
-          <div
-            style={{
-              position: "relative",
-              zIndex: 2,
-              padding: "24px",
-              maxWidth: "570px",
-            }}
-          >
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                padding: "5px 11px",
-                borderRadius: "2px",
-                background: "#eadde5",
-                color: "#891334",
-                fontSize: "10px",
-                fontWeight: 700,
-                letterSpacing: "0.4px",
-              }}
-            >
-              ✨ REKOMENDASI DINAMIS
+        <section className="promo-banner">
+          <div className="promo-banner-content">
+            <span className="promo-banner-label">
+              ✦ PROMO MANAGEMENT
             </span>
 
-            <h2
-              style={{
-                margin: "12px 0 6px",
-                fontSize: "21px",
-                lineHeight: 1.25,
-                fontWeight: 700,
-                color: "#292833",
-              }}
-            >
-              Kelola Promo Restoran
-            </h2>
+            <h2>Kelola Promo Restoran</h2>
 
-            <p
-              style={{
-                margin: 0,
-                color: "#686773",
-                fontSize: "13px",
-                lineHeight: 1.55,
-              }}
-            >
-              Buat promo persentase atau potongan
-              harga tetap. Atur periode berlaku,
-              minimum pembelian, dan status promo
-              langsung dari halaman ini.
+            <p>
+              Buat promo persentase atau potongan harga tetap.
+              Atur periode berlaku, minimum pembelian, dan status
+              promo langsung dari halaman ini.
             </p>
           </div>
 
-          {/* INFO */}
+          <div className="promo-banner-info">
+            <span>Promo Terjadwal</span>
+            <strong>{scheduledCount}</strong>
 
-          <div
-            style={{
-              position: "absolute",
-              right: "225px",
-              top: "60px",
-              width: "145px",
-              padding: "13px 10px",
-              background: "#ffffff",
-              borderRadius: "5px",
-              boxShadow:
-                "0 4px 15px rgba(0,0,0,0.04)",
-              boxSizing: "border-box",
-              zIndex: 3,
-            }}
-          >
-            <div
-              style={{
-                fontSize: "11px",
-                color: "#55545e",
-              }}
-            >
-              Promo terjadwal{" "}
-              <strong
-                style={{
-                  color: "#315fd4",
-                }}
-              >
-                {scheduledCount}
-              </strong>
-            </div>
-
-            <div
-              style={{
-                height: "6px",
-                marginTop: "7px",
-                borderRadius: "10px",
-                background: "#e7e5eb",
-                overflow: "hidden",
-              }}
-            >
+            <div className="promo-progress">
               <div
                 style={{
                   width:
                     promos.length > 0
                       ? `${Math.min(
                           100,
-                          (scheduledCount /
-                            promos.length) *
-                            100
+                          (scheduledCount / promos.length) * 100
                         )}%`
                       : "0%",
-                  height: "100%",
-                  borderRadius: "10px",
-                  background: "#315fd4",
                 }}
               />
             </div>
           </div>
 
-          {/* ADD PROMO */}
-
           <button
             type="button"
+            className="promo-add-button"
             onClick={openAddModal}
-            style={{
-              position: "absolute",
-              right: "24px",
-              top: "68px",
-              border: "none",
-              borderRadius: "4px",
-              background: "#a81637",
-              color: "#ffffff",
-              padding: "13px 17px",
-              fontSize: "12px",
-              fontWeight: 700,
-              cursor: "pointer",
-              zIndex: 3,
-              whiteSpace: "nowrap",
-            }}
           >
-            ＋ Tambah Promo Baru
+            <span>＋</span>
+            Tambah Promo Baru
           </button>
         </section>
 
-        {/* =====================================================
-            FILTER BAR
-        ====================================================== */}
+        {/* FILTER */}
 
-        <section
-          style={{
-            background: "#ffffff",
-            borderRadius: "8px",
-            padding: "11px",
-            marginBottom: "18px",
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center",
-            border: "1px solid #eeeef3",
-            boxSizing: "border-box",
-          }}
-        >
-          {/* TABS */}
-
-          <div
-            style={{
-              display: "flex",
-              gap: "3px",
-              background: "#f0f1f8",
-              padding: "4px",
-              borderRadius: "6px",
-            }}
-          >
+        <section className="promo-toolbar">
+          <div className="promo-tabs">
             {[
-              {
-                label: "Semua",
-                count: promos.length,
-              },
-              {
-                label: "Aktif",
-                count: activeCount,
-              },
-              {
-                label: "Terjadwal",
-                count: scheduledCount,
-              },
-              {
-                label: "Berakhir",
-                count: expiredCount,
-              },
+              { label: "Semua", count: promos.length },
+              { label: "Aktif", count: activeCount },
+              { label: "Terjadwal", count: scheduledCount },
+              { label: "Berakhir", count: expiredCount },
             ].map((tab) => (
               <button
                 key={tab.label}
                 type="button"
-                onClick={() =>
-                  setActiveTab(tab.label)
+                className={
+                  activeTab === tab.label
+                    ? "promo-tab active"
+                    : "promo-tab"
                 }
-                style={{
-                  border: "none",
-                  borderRadius: "5px",
-                  padding: "8px 13px",
-                  background:
-                    activeTab === tab.label
-                      ? "#ffffff"
-                      : "transparent",
-                  color:
-                    activeTab === tab.label
-                      ? "#292833"
-                      : "#73727d",
-                  fontSize: "11px",
-                  fontWeight:
-                    activeTab === tab.label
-                      ? 700
-                      : 500,
-                  cursor: "pointer",
-                  boxShadow:
-                    activeTab === tab.label
-                      ? "0 1px 4px rgba(0,0,0,0.05)"
-                      : "none",
-                }}
+                onClick={() => setActiveTab(tab.label)}
               >
-                {tab.label}{" "}
-                <span
-                  style={{
-                    color:
-                      tab.label === "Aktif"
-                        ? "#16804d"
-                        : tab.label ===
-                          "Terjadwal"
-                        ? "#315fd4"
-                        : "#777681",
-                  }}
-                >
-                  ({tab.count})
-                </span>
+                {tab.label}
+                <span>({tab.count})</span>
               </button>
             ))}
           </div>
 
-          {/* SEARCH */}
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "9px",
-            }}
-          >
-            <div
-              style={{
-                width: "330px",
-                height: "38px",
-                display: "flex",
-                alignItems: "center",
-                borderRadius: "5px",
-                background: "#f2f2f8",
-                padding: "0 11px",
-                boxSizing: "border-box",
-              }}
-            >
-              <span
-                style={{
-                  color: "#777681",
-                  fontSize: "16px",
-                  marginRight: "8px",
-                }}
-              >
-                ⌕
-              </span>
-
-              <input
-                type="text"
-                placeholder="Cari promo berdasarkan nama atau kode..."
-                value={search}
-                onChange={(e) =>
-                  setSearch(e.target.value)
-                }
-                style={{
-                  width: "100%",
-                  border: "none",
-                  outline: "none",
-                  background: "transparent",
-                  fontSize: "11px",
-                  color: "#33323d",
-                }}
-              />
-            </div>
+          <div className="promo-search">
+            <span>⌕</span>
+            <input
+              type="text"
+              placeholder="Cari nama atau kode promo..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
         </section>
 
-        {/* =====================================================
-            PROMO TABLE
-        ====================================================== */}
+        {/* TABLE */}
 
-        <section
-          style={{
-            background: "#ffffff",
-            borderRadius: "8px",
-            border: "1px solid #eeeef3",
-            overflow: "hidden",
-          }}
-        >
-          {/* TABLE HEADER */}
+        <section className="promo-table-card">
+          <div className="promo-table-wrapper">
+            <table className="promo-table">
+              <thead>
+                <tr>
+                  <th>Nama Promo</th>
+                  <th>Kode Promo</th>
+                  <th>Jenis Diskon</th>
+                  <th>Nilai</th>
+                  <th>Min. Pembelian</th>
+                  <th>Periode Berlaku</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns:
-                "2fr 1fr 1.2fr .8fr 1fr 1.45fr .8fr",
-              padding: "14px 19px",
-              background: "#f6f6fa",
-              color: "#666570",
-              fontSize: "10px",
-              fontWeight: 700,
-              letterSpacing: "0.35px",
-              boxSizing: "border-box",
-              gap: "10px",
-            }}
-          >
-            <div>NAMA PROMO</div>
-            <div>KODE PROMO</div>
-            <div>JENIS DISKON</div>
-            <div>NILAI</div>
-            <div>MIN. PEMBELIAN</div>
-            <div>PERIODE BERLAKU</div>
-            <div>AKSI</div>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan="7" className="promo-table-message">
+                      <span className="promo-loader" />
+                      Memuat data promo...
+                    </td>
+                  </tr>
+                ) : filteredPromos.length === 0 ? (
+                  <tr>
+                    <td colSpan="7" className="promo-table-message">
+                      <div className="promo-empty-icon">%</div>
+                      <strong>Promo tidak ditemukan</strong>
+                      <span>
+                        Belum ada promo yang sesuai dengan pencarian atau filter.
+                      </span>
+                    </td>
+                  </tr>
+                ) : (
+                  filteredPromos.map((promo) => (
+                    <tr key={promo.id}>
+                      <td>
+                        <div className="promo-name-cell">
+                          <strong>
+                            {promo.name || `Promo ${promo.code}`}
+                          </strong>
+                          <PromoStatusBadge status={promo.status} />
+                        </div>
+                      </td>
+
+                      <td>
+                        <span className="promo-code">
+                          {promo.code || "-"}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="promo-type-cell">
+                          <span
+                            className={
+                              promo.type === "percentage"
+                                ? "promo-type-icon percentage"
+                                : "promo-type-icon fixed"
+                            }
+                          >
+                            {promo.type === "percentage" ? "%" : "Rp"}
+                          </span>
+                          {getPromoTypeLabel(promo.type)}
+                        </div>
+                      </td>
+
+                      <td>
+                        <strong
+                          className={
+                            promo.type === "percentage"
+                              ? "promo-value percentage"
+                              : "promo-value"
+                          }
+                        >
+                          {formatPromoValue(promo)}
+                        </strong>
+                      </td>
+
+                      <td>
+                        <span className="promo-minimum">
+                          {formatRupiah(promo.min_order)}
+                        </span>
+                      </td>
+
+                      <td>
+                        <div className="promo-period">
+                          <span>
+                            {formatDate(promo.starts_at)} –{" "}
+                            {formatDate(promo.ends_at)}
+                          </span>
+
+                          <small className={`promo-remaining ${promo.status.toLowerCase()}`}>
+                            {getRemainingText(promo, promo.status)}
+                          </small>
+                        </div>
+                      </td>
+
+                      <td>
+                        <div className="promo-actions">
+                          <button
+                            type="button"
+                            className="promo-edit-button"
+                            onClick={() => openEditModal(promo)}
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            type="button"
+                            className="promo-delete-button"
+                            onClick={() => handleDelete(promo)}
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
           </div>
 
-          {/* LOADING */}
+          <div className="promo-table-footer">
+            <span>
+              Menampilkan <strong>{filteredPromos.length}</strong> dari{" "}
+              <strong>{promos.length}</strong> promo
+            </span>
 
-          {loading && (
-            <div
-              style={{
-                padding: "50px 20px",
-                textAlign: "center",
-                color: "#777681",
-                fontSize: "12px",
-              }}
-            >
-              Memuat data promo...
-            </div>
-          )}
-
-          {/* ROWS */}
-
-          {!loading &&
-            filteredPromos.map((promo) => (
-              <div
-                key={promo.id}
-                style={{
-                  display: "grid",
-                  gridTemplateColumns:
-                    "2fr 1fr 1.2fr .8fr 1fr 1.45fr .8fr",
-                  alignItems: "center",
-                  padding: "14px 19px",
-                  borderTop:
-                    "1px solid #eeeeF3",
-                  minHeight: "76px",
-                  boxSizing: "border-box",
-                  color:
-                    promo.status ===
-                    "Berakhir"
-                      ? "#85848d"
-                      : "#292833",
-                  gap: "10px",
-                }}
-              >
-                {/* NAME */}
-
-                <div
-                  style={{
-                    minWidth: 0,
-                  }}
-                >
-                  <strong
-                    style={{
-                      display: "block",
-                      fontSize: "13px",
-                      whiteSpace: "nowrap",
-                      overflow: "hidden",
-                      textOverflow: "ellipsis",
-                    }}
-                  >
-                    {promo.name ||
-                      `Promo ${promo.code}`}
-                  </strong>
-
-                  <span
-                    style={{
-                      display: "block",
-                      marginTop: "5px",
-                    }}
-                  >
-                    <PromoStatusBadge
-                      status={promo.status}
-                    />
-                  </span>
-                </div>
-
-                {/* CODE */}
-
-                <div>
-                  <span
-                    style={{
-                      display: "inline-block",
-                      padding: "7px 9px",
-                      borderRadius: "3px",
-                      background: "#eff0f7",
-                      fontSize: "9px",
-                      fontWeight: 700,
-                      letterSpacing: "0.5px",
-                      color: "#31303a",
-                    }}
-                  >
-                    {promo.code || "-"}
-                  </span>
-                </div>
-
-                {/* TYPE */}
-
-                <div
-                  style={{
-                    fontSize: "11px",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "7px",
-                  }}
-                >
-                  <span
-                    style={{
-                      color:
-                        promo.type ===
-                        "percentage"
-                          ? "#a30f31"
-                          : "#16804d",
-                      fontWeight: 700,
-                      fontSize: "14px",
-                    }}
-                  >
-                    {getPromoIcon(
-                      promo.type
-                    )}
-                  </span>
-
-                  <span>
-                    {getPromoTypeLabel(
-                      promo.type
-                    )}
-                  </span>
-                </div>
-
-                {/* VALUE */}
-
-                <div
-                  style={{
-                    fontSize: "14px",
-                    fontWeight: 600,
-                    color:
-                      promo.status ===
-                      "Berakhir"
-                        ? "#85848d"
-                        : promo.type ===
-                          "percentage"
-                        ? "#a30f31"
-                        : "#292833",
-                  }}
-                >
-                  {formatPromoValue(
-                    promo
-                  )}
-                </div>
-
-                {/* MINIMUM */}
-
-                <div
-                  style={{
-                    fontSize: "11px",
-                    fontWeight: 500,
-                    whiteSpace: "nowrap",
-                  }}
-                >
-                  {formatRupiah(
-                    promo.min_order
-                  )}
-                </div>
-
-                {/* PERIOD */}
-
-                <div>
-                  <div
-                    style={{
-                      fontSize: "10px",
-                      fontWeight: 500,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
-                    {formatDate(
-                      promo.starts_at
-                    )}{" "}
-                    –{" "}
-                    {formatDate(
-                      promo.ends_at
-                    )}
-                  </div>
-
-                  <div
-                    style={{
-                      marginTop: "5px",
-                      fontSize: "10px",
-                      color:
-                        promo.status ===
-                        "Berakhir"
-                          ? "#e25555"
-                          : promo.status ===
-                            "Terjadwal"
-                          ? "#315fd4"
-                          : "#16804d",
-                    }}
-                  >
-                    {getRemainingText(
-                      promo,
-                      promo.status
-                    )}
-                  </div>
-                </div>
-
-                {/* ACTION */}
-
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openEditModal(
-                        promo
-                      )
-                    }
-                    style={{
-                      border:
-                        "1px solid #dddce4",
-                      background:
-                        "#ffffff",
-                      color: "#55545e",
-                      borderRadius: "4px",
-                      padding: "7px 8px",
-                      cursor: "pointer",
-                      fontSize: "10px",
-                    }}
-                  >
-                    Edit
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleDelete(
-                        promo
-                      )
-                    }
-                    style={{
-                      border:
-                        "1px solid #f0caca",
-                      background:
-                        "#fff5f5",
-                      color: "#c43838",
-                      borderRadius: "4px",
-                      padding: "7px 8px",
-                      cursor: "pointer",
-                      fontSize: "10px",
-                    }}
-                  >
-                    Hapus
-                  </button>
-                </div>
-              </div>
-            ))}
-
-          {/* EMPTY */}
-
-          {!loading &&
-            filteredPromos.length ===
-              0 && (
-              <div
-                style={{
-                  padding: "45px 20px",
-                  textAlign: "center",
-                  color: "#888794",
-                  fontSize: "12px",
-                }}
-              >
-                Promo tidak ditemukan.
-              </div>
-            )}
-
-          {/* FOOTER */}
-
-          <div
-            style={{
-              display: "flex",
-              justifyContent: "space-between",
-              alignItems: "center",
-              padding: "13px 19px",
-              borderTop:
-                "1px solid #eeeeF3",
-              fontSize: "10px",
-              color: "#666570",
-            }}
-          >
-            <div>
-              Menampilkan{" "}
-              <strong>
-                {filteredPromos.length}
-              </strong>{" "}
-              dari{" "}
-              <strong>
-                {promos.length}
-              </strong>{" "}
-              promo
-
-              <span
-                style={{
-                  margin: "0 10px",
-                  color: "#c4c3ca",
-                }}
-              >
-                •
-              </span>
-
-              Waktu server:
-              GMT+7 (WIB)
-            </div>
-
-            <div>
-              <PromoStatusBadge
-                status={`${activeCount} aktif`}
-              />
-            </div>
+            <span className="promo-footer-time">
+              <span />
+              Waktu server: GMT+7 (WIB)
+            </span>
           </div>
         </section>
       </main>
 
-      {/* =========================================================
-          MODAL TAMBAH / EDIT PROMO
-      ========================================================== */}
+      {/* =====================================================
+          MODAL TAMBAH / EDIT
+      ====================================================== */}
 
       {showModal && (
-        <div
-          onClick={closeModal}
-          style={{
-            position: "fixed",
-            inset: 0,
-            background:
-              "rgba(20, 19, 27, 0.45)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            zIndex: 999,
-            padding: "20px",
-            boxSizing: "border-box",
-          }}
-        >
+        <div className="promo-modal-overlay" onClick={closeModal}>
           <div
-            onClick={(e) =>
-              e.stopPropagation()
-            }
-            style={{
-              width: "520px",
-              maxWidth: "100%",
-              maxHeight: "90vh",
-              overflowY: "auto",
-              background: "#ffffff",
-              borderRadius: "10px",
-              padding: "25px",
-              boxShadow:
-                "0 15px 50px rgba(0,0,0,0.15)",
-              boxSizing: "border-box",
-            }}
+            className="promo-modal"
+            onClick={(e) => e.stopPropagation()}
           >
-            {/* MODAL HEADER */}
-
-            <div
-              style={{
-                display: "flex",
-                justifyContent:
-                  "space-between",
-                alignItems: "center",
-                marginBottom: "20px",
-              }}
-            >
+            <div className="promo-modal-header">
               <div>
-                <span
-                  style={{
-                    fontSize: "10px",
-                    color: "#95112f",
-                    fontWeight: 700,
-                    letterSpacing: "0.5px",
-                  }}
-                >
-                  {editingPromo
-                    ? "EDIT PROMO"
-                    : "PROMO BARU"}
+                <span className="promo-modal-eyebrow">
+                  {editingPromo ? "EDIT PROMO" : "PROMO BARU"}
                 </span>
 
-                <h2
-                  style={{
-                    margin: "4px 0 0",
-                    fontSize: "21px",
-                    color: "#292833",
-                  }}
-                >
-                  {editingPromo
-                    ? "Edit Promo"
-                    : "Tambah Promo"}
+                <h2>
+                  {editingPromo ? "Edit Promo" : "Tambah Promo"}
                 </h2>
+
+                <p>
+                  Lengkapi informasi promo yang ingin ditampilkan.
+                </p>
               </div>
 
               <button
                 type="button"
+                className="promo-modal-close"
                 onClick={closeModal}
-                style={{
-                  width: "32px",
-                  height: "32px",
-                  border: "none",
-                  borderRadius: "6px",
-                  background: "#f4f4f7",
-                  fontSize: "20px",
-                  cursor: "pointer",
-                  color: "#777681",
-                }}
+                disabled={saving}
               >
                 ×
               </button>
             </div>
 
-            {/* MODAL ERROR */}
-
             {errorMessage && (
-              <div
-                style={{
-                  marginBottom: "15px",
-                  padding: "11px 13px",
-                  borderRadius: "6px",
-                  background: "#fff0f0",
-                  border:
-                    "1px solid #ffd3d3",
-                  color: "#b42323",
-                  fontSize: "11px",
-                  lineHeight: 1.5,
-                }}
-              >
+              <div className="promo-alert promo-alert-error">
+                <span>!</span>
                 {errorMessage}
               </div>
             )}
 
-            {/* FORM */}
-
-            <form
-              onSubmit={handleSubmit}
-            >
-              <div
-                style={{
-                  display: "grid",
-                  gap: "14px",
-                }}
-              >
+            <form onSubmit={handleSubmit}>
+              <div className="promo-form-grid">
                 {/* RESTAURANT */}
 
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      marginBottom: "6px",
-                      color: "#35343e",
-                    }}
-                  >
-                    Restaurant
-                  </label>
+                <div className="promo-form-group full">
+                  <label>Restaurant</label>
 
                   <input
                     type="text"
@@ -1802,507 +854,189 @@ function PromoPage() {
                       "Restaurant admin"
                     }
                     readOnly
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      padding: "10px 12px",
-                      border:
-                        "1px solid #dddce4",
-                      borderRadius: "5px",
-                      background: "#f7f7fa",
-                      color: "#55545e",
-                      fontSize: "12px",
-                      outline: "none",
-                      cursor: "not-allowed",
-                    }}
                   />
 
-                  <span
-                    style={{
-                      display: "block",
-                      marginTop: "5px",
-                      color: "#9998a2",
-                      fontSize: "10px",
-                    }}
-                  >
+                  <small>
                     Restaurant otomatis mengikuti akun admin yang sedang login.
-                  </span>
+                  </small>
                 </div>
 
-                {/* NAMA PROMO */}
+                {/* NAMA */}
 
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      marginBottom: "6px",
-                      color: "#35343e",
-                    }}
-                  >
-                    Nama Promo
-                  </label>
+                <div className="promo-form-group full">
+                  <label>Nama Promo</label>
 
                   <input
                     type="text"
-                    placeholder="Masukkan nama promo"
-                    value={
-                      form.name
-                    }
+                    placeholder="Contoh: Diskon Spesial Akhir Tahun"
+                    value={form.name}
                     onChange={(e) =>
-                      handleFormChange(
-                        "name",
-                        e.target.value
-                      )
+                      handleFormChange("name", e.target.value)
                     }
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      padding: "10px 12px",
-                      border:
-                        "1px solid #dddce4",
-                      borderRadius: "5px",
-                      outline: "none",
-                      fontSize: "12px",
-                    }}
                     required
                   />
 
-                  <span
-                    style={{
-                      display: "block",
-                      marginTop: "5px",
-                      color: "#9998a2",
-                      fontSize: "10px",
-                    }}
-                  >
-                    Nama digunakan sebagai
-                    informasi promo di halaman
-                    admin.
-                  </span>
+                  <small>
+                    Nama digunakan sebagai informasi promo di halaman admin.
+                  </small>
                 </div>
 
                 {/* KODE */}
 
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      marginBottom: "6px",
-                      color: "#35343e",
-                    }}
-                  >
-                    Kode Promo
-                  </label>
+                <div className="promo-form-group full">
+                  <label>Kode Promo</label>
 
                   <input
                     type="text"
-                    placeholder="Masukkan kode promo"
-                    value={
-                      form.code
-                    }
+                    placeholder="Contoh: HEMAT20"
+                    value={form.code}
                     onChange={(e) =>
                       handleFormChange(
                         "code",
                         e.target.value.toUpperCase()
                       )
                     }
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      padding: "10px 12px",
-                      border:
-                        "1px solid #dddce4",
-                      borderRadius: "5px",
-                      outline: "none",
-                      fontSize: "12px",
-                      textTransform:
-                        "uppercase",
-                    }}
+                    required
+                  />
+                </div>
+
+                {/* TYPE */}
+
+                <div className="promo-form-group">
+                  <label>Jenis Diskon</label>
+
+                  <select
+                    value={form.type}
+                    onChange={(e) =>
+                      handleFormChange("type", e.target.value)
+                    }
+                  >
+                    <option value="percentage">Persentase</option>
+                    <option value="fixed">Potongan Tetap</option>
+                  </select>
+                </div>
+
+                {/* VALUE */}
+
+                <div className="promo-form-group">
+                  <label>Nilai Diskon</label>
+
+                  <input
+                    type="number"
+                    min="0"
+                    max={
+                      form.type === "percentage" ? "100" : undefined
+                    }
+                    step="1"
+                    placeholder={
+                      form.type === "percentage" ? "10" : "20000"
+                    }
+                    value={form.value}
+                    onChange={(e) =>
+                      handleFormChange("value", e.target.value)
+                    }
                     required
                   />
 
-                </div>
-
-                {/* TYPE + VALUE */}
-
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      "1fr 1fr",
-                    gap: "12px",
-                  }}
-                >
-                  {/* TYPE */}
-
-                  <div>
-                    <label
-                      style={{
-                        display: "block",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        marginBottom: "6px",
-                        color: "#35343e",
-                      }}
-                    >
-                      Jenis Diskon
-                    </label>
-
-                    <select
-                      value={
-                        form.type
-                      }
-                      onChange={(e) =>
-                        handleFormChange(
-                          "type",
-                          e.target.value
-                        )
-                      }
-                      style={{
-                        width: "100%",
-                        boxSizing: "border-box",
-                        padding: "10px",
-                        border:
-                          "1px solid #dddce4",
-                        borderRadius: "5px",
-                        background:
-                          "#ffffff",
-                        fontSize: "12px",
-                        outline: "none",
-                      }}
-                    >
-                      <option value="percentage">
-                        Persentase
-                      </option>
-
-                      <option value="fixed">
-                        Potongan Tetap
-                      </option>
-                    </select>
-                  </div>
-
-                  {/* VALUE */}
-
-                  <div>
-                    <label
-                      style={{
-                        display: "block",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        marginBottom: "6px",
-                        color: "#35343e",
-                      }}
-                    >
-                      Nilai Diskon
-                    </label>
-
-                    <input
-                      type="number"
-                      min="0"
-                      max={
-                        form.type ===
-                        "percentage"
-                          ? "100"
-                          : undefined
-                      }
-                      step="1"
-                      placeholder={
-                        form.type ===
-                        "percentage"
-                          ? "10"
-                          : "20000"
-                      }
-                      value={
-                        form.value
-                      }
-                      onChange={(e) =>
-                        handleFormChange(
-                          "value",
-                          e.target.value
-                        )
-                      }
-                      style={{
-                        width: "100%",
-                        boxSizing:
-                          "border-box",
-                        padding: "10px 12px",
-                        border:
-                          "1px solid #dddce4",
-                        borderRadius: "5px",
-                        fontSize: "12px",
-                        outline: "none",
-                      }}
-                      required
-                    />
-                  </div>
+                  <small>
+                    {form.type === "percentage"
+                      ? "Masukkan persentase, maksimal 100."
+                      : "Masukkan nominal potongan dalam rupiah."}
+                  </small>
                 </div>
 
                 {/* MINIMUM */}
 
-                <div>
-                  <label
-                    style={{
-                      display: "block",
-                      fontSize: "12px",
-                      fontWeight: 600,
-                      marginBottom: "6px",
-                      color: "#35343e",
-                    }}
-                  >
-                    Minimum Pembelian
-                  </label>
+                <div className="promo-form-group full">
+                  <label>Minimum Pembelian</label>
 
                   <input
                     type="number"
                     min="0"
                     step="1000"
                     placeholder="75000"
-                    value={
-                      form.min_order
-                    }
+                    value={form.min_order}
                     onChange={(e) =>
-                      handleFormChange(
-                        "min_order",
-                        e.target.value
-                      )
+                      handleFormChange("min_order", e.target.value)
                     }
-                    style={{
-                      width: "100%",
-                      boxSizing: "border-box",
-                      padding: "10px 12px",
-                      border:
-                        "1px solid #dddce4",
-                      borderRadius: "5px",
-                      fontSize: "12px",
-                      outline: "none",
-                    }}
                   />
 
-                  <span
-                    style={{
-                      display: "block",
-                      marginTop: "5px",
-                      color: "#9998a2",
-                      fontSize: "10px",
-                    }}
-                  >
-                    Contoh: 75000 untuk
-                    minimum pembelian
-                    Rp75.000.
-                  </span>
+                  <small>
+                    Contoh: 75000 untuk minimum pembelian Rp75.000.
+                  </small>
                 </div>
 
-                {/* PERIODE */}
+                {/* START */}
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns:
-                      "1fr 1fr",
-                    gap: "12px",
-                  }}
-                >
-                  {/* START */}
+                <div className="promo-form-group">
+                  <label>Tanggal Mulai</label>
 
-                  <div>
-                    <label
-                      style={{
-                        display: "block",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        marginBottom: "6px",
-                        color: "#35343e",
-                      }}
-                    >
-                      Tanggal Mulai
-                    </label>
+                  <input
+                    type="datetime-local"
+                    value={form.starts_at}
+                    onChange={(e) =>
+                      handleFormChange("starts_at", e.target.value)
+                    }
+                  />
+                </div>
 
-                    <input
-                      type="datetime-local"
-                      value={
-                        form.starts_at
-                      }
-                      onChange={(e) =>
-                        handleFormChange(
-                          "starts_at",
-                          e.target.value
-                        )
-                      }
-                      style={{
-                        width: "100%",
-                        boxSizing:
-                          "border-box",
-                        padding: "10px",
-                        border:
-                          "1px solid #dddce4",
-                        borderRadius: "5px",
-                        fontSize: "12px",
-                        outline: "none",
-                      }}
-                    />
-                  </div>
+                {/* END */}
 
-                  {/* END */}
+                <div className="promo-form-group">
+                  <label>Tanggal Berakhir</label>
 
-                  <div>
-                    <label
-                      style={{
-                        display: "block",
-                        fontSize: "12px",
-                        fontWeight: 600,
-                        marginBottom: "6px",
-                        color: "#35343e",
-                      }}
-                    >
-                      Tanggal Berakhir
-                    </label>
-
-                    <input
-                      type="datetime-local"
-                      value={
-                        form.ends_at
-                      }
-                      onChange={(e) =>
-                        handleFormChange(
-                          "ends_at",
-                          e.target.value
-                        )
-                      }
-                      style={{
-                        width: "100%",
-                        boxSizing:
-                          "border-box",
-                        padding: "10px",
-                        border:
-                          "1px solid #dddce4",
-                        borderRadius: "5px",
-                        fontSize: "12px",
-                        outline: "none",
-                      }}
-                    />
-                  </div>
+                  <input
+                    type="datetime-local"
+                    value={form.ends_at}
+                    onChange={(e) =>
+                      handleFormChange("ends_at", e.target.value)
+                    }
+                  />
                 </div>
 
                 {/* STATUS */}
 
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent:
-                      "space-between",
-                    padding: "12px 14px",
-                    borderRadius: "6px",
-                    background: "#f7f7fa",
-                    border:
-                      "1px solid #eeeef3",
-                  }}
-                >
+                <div className="promo-status-setting full">
                   <div>
-                    <strong
-                      style={{
-                        display: "block",
-                        fontSize: "12px",
-                        color: "#35343e",
-                      }}
-                    >
-                      Status Promo
-                    </strong>
-
-                    <span
-                      style={{
-                        display: "block",
-                        marginTop: "3px",
-                        fontSize: "10px",
-                        color: "#85848d",
-                      }}
-                    >
-                      Aktifkan promo agar
-                      dapat digunakan
-                      customer.
+                    <strong>Status Promo</strong>
+                    <span>
+                      Aktifkan promo agar dapat digunakan customer.
                     </span>
                   </div>
 
-                  <label
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: "8px",
-                      fontSize: "11px",
-                      cursor: "pointer",
-                    }}
-                  >
+                  <label className="promo-switch">
                     <input
                       type="checkbox"
-                      checked={
-                        form.is_active
-                      }
+                      checked={form.is_active}
                       onChange={(e) =>
-                        handleFormChange(
-                          "is_active",
-                          e.target.checked
-                        )
+                        handleFormChange("is_active", e.target.checked)
                       }
                     />
 
-                    {form.is_active
-                      ? "Aktif"
-                      : "Nonaktif"}
+                    <span className="promo-switch-slider" />
+                    <span className="promo-switch-label">
+                      {form.is_active ? "Aktif" : "Nonaktif"}
+                    </span>
                   </label>
                 </div>
               </div>
 
-              {/* ACTION */}
+              {/* BUTTONS */}
 
-              <div
-                style={{
-                  display: "flex",
-                  justifyContent: "flex-end",
-                  gap: "10px",
-                  marginTop: "25px",
-                }}
-              >
+              <div className="promo-modal-actions">
                 <button
                   type="button"
+                  className="promo-cancel-button"
                   onClick={closeModal}
                   disabled={saving}
-                  style={{
-                    border:
-                      "1px solid #dddce4",
-                    background: "#ffffff",
-                    color: "#55545e",
-                    padding: "10px 17px",
-                    borderRadius: "5px",
-                    cursor: saving
-                      ? "not-allowed"
-                      : "pointer",
-                    fontSize: "12px",
-                  }}
                 >
                   Batal
                 </button>
 
                 <button
                   type="submit"
+                  className="promo-save-button"
                   disabled={saving}
-                  style={{
-                    border: "none",
-                    background: saving
-                      ? "#c98a9a"
-                      : "#a81637",
-                    color: "#ffffff",
-                    padding: "10px 17px",
-                    borderRadius: "5px",
-                    fontWeight: 600,
-                    cursor: saving
-                      ? "not-allowed"
-                      : "pointer",
-                    fontSize: "12px",
-                  }}
                 >
                   {saving
                     ? "Menyimpan..."

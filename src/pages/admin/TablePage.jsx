@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import AdminSidebar from "../../components/admin/AdminSidebar";
 
@@ -9,6 +10,8 @@ import {
   getTableQr,
   downloadTableQr,
 } from "../../services/tableService";
+
+import "./TablePage.css";
 
 function TablePage() {
   const [tables, setTables] = useState([]);
@@ -23,8 +26,7 @@ function TablePage() {
 
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrImage, setQrImage] = useState("");
-  const [selectedQrTable, setSelectedQrTable] =
-    useState(null);
+  const [selectedQrTable, setSelectedQrTable] = useState(null);
   const [qrLoading, setQrLoading] = useState(false);
 
   const [form, setForm] = useState({
@@ -33,9 +35,9 @@ function TablePage() {
     capacity: 1,
   });
 
-  // =========================
+  // =====================================
   // LOAD TABLES
-  // =========================
+  // =====================================
 
   const loadTables = async () => {
     try {
@@ -45,16 +47,14 @@ function TablePage() {
       const result = await getTables();
 
       const tableData =
+        result?.data?.data ||
+        result?.data?.tables ||
         result?.data ||
         result?.tables ||
         result ||
         [];
 
-      setTables(
-        Array.isArray(tableData)
-          ? tableData
-          : []
-      );
+      setTables(Array.isArray(tableData) ? tableData : []);
     } catch (err) {
       setError(
         err.response?.data?.message ||
@@ -69,19 +69,16 @@ function TablePage() {
     loadTables();
   }, []);
 
-  // =========================
+  // =====================================
   // FORM
-  // =========================
+  // =====================================
 
   const handleChange = (e) => {
     const { name, value } = e.target;
 
     setForm((prev) => ({
       ...prev,
-      [name]:
-        name === "capacity"
-          ? Number(value)
-          : value,
+      [name]: name === "capacity" ? Number(value) : value,
     }));
   };
 
@@ -103,8 +100,7 @@ function TablePage() {
     setForm({
       name: table?.name || "",
       code: table?.code || "",
-      capacity:
-        Number(table?.capacity || 1),
+      capacity: Number(table?.capacity || 1),
     });
 
     setShowModal(true);
@@ -123,9 +119,9 @@ function TablePage() {
     });
   };
 
-  // =========================
+  // =====================================
   // SAVE TABLE
-  // =========================
+  // =====================================
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -140,20 +136,13 @@ function TablePage() {
       return;
     }
 
-    if (
-      !form.capacity ||
-      Number(form.capacity) < 1
-    ) {
-      alert(
-        "Kapasitas meja minimal 1 orang."
-      );
+    if (!form.capacity || Number(form.capacity) < 1) {
+      alert("Kapasitas meja minimal 1 orang.");
       return;
     }
 
     if (Number(form.capacity) > 10) {
-      alert(
-        "Kapasitas meja maksimal 10 orang."
-      );
+      alert("Kapasitas meja maksimal 10 orang.");
       return;
     }
 
@@ -164,28 +153,26 @@ function TablePage() {
         name: form.name.trim(),
         code: form.code.trim(),
         capacity: Number(form.capacity),
-
-        // Backend tetap membutuhkan meja aktif,
-        // tetapi status ini tidak ditampilkan di UI.
         is_active: true,
       };
 
       if (editingTable) {
-        await updateTable(
-          editingTable.id,
-          tableData
-        );
-
-        alert(
-          "Meja berhasil diperbarui."
-        );
+        await updateTable(editingTable.id, tableData);
+        alert("Meja berhasil diperbarui.");
       } else {
         await createTable(tableData);
-
         alert("Meja berhasil ditambahkan.");
       }
 
-      closeModal();
+      setShowModal(false);
+      setEditingTable(null);
+
+      setForm({
+        name: "",
+        code: "",
+        capacity: 1,
+      });
+
       await loadTables();
     } catch (err) {
       alert(
@@ -197,9 +184,9 @@ function TablePage() {
     }
   };
 
-  // =========================
+  // =====================================
   // DELETE TABLE
-  // =========================
+  // =====================================
 
   const handleDelete = async (table) => {
     const confirmed = window.confirm(
@@ -222,9 +209,9 @@ function TablePage() {
     }
   };
 
-  // =========================
+  // =====================================
   // SHOW QR
-  // =========================
+  // =====================================
 
   const handleShowQr = async (table) => {
     try {
@@ -233,8 +220,7 @@ function TablePage() {
       setShowQrModal(true);
       setQrImage("");
 
-      const imageUrl =
-        await getTableQr(table.id);
+      const imageUrl = await getTableQr(table.id);
 
       setQrImage(imageUrl);
     } catch (err) {
@@ -249,9 +235,9 @@ function TablePage() {
     }
   };
 
-  // =========================
+  // =====================================
   // CLOSE QR
-  // =========================
+  // =====================================
 
   const closeQrModal = () => {
     setShowQrModal(false);
@@ -264,29 +250,23 @@ function TablePage() {
     setQrImage("");
   };
 
-  // =========================
+  // =====================================
   // DOWNLOAD QR
-  // =========================
+  // =====================================
 
   const handleDownloadQr = async (table) => {
     try {
-      const blob =
-        await downloadTableQr(table.id);
+      const blob = await downloadTableQr(table.id);
 
-      const url =
-        window.URL.createObjectURL(blob);
+      const url = window.URL.createObjectURL(blob);
 
-      const link =
-        document.createElement("a");
+      const link = document.createElement("a");
 
       link.href = url;
-
       link.download = `QR-${table.code || table.name}.png`;
 
       document.body.appendChild(link);
-
       link.click();
-
       link.remove();
 
       window.URL.revokeObjectURL(url);
@@ -298,640 +278,378 @@ function TablePage() {
     }
   };
 
+  // =====================================
+  // STATISTIK
+  // =====================================
+
+  const totalTables = tables.length;
+
+  const totalCapacity = tables.reduce(
+    (total, table) => total + Number(table.capacity || 0),
+    0
+  );
+
+  const averageCapacity =
+    totalTables > 0
+      ? (totalCapacity / totalTables).toFixed(1)
+      : 0;
+
+  // =====================================
+  // TAMPILAN
+  // =====================================
+
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "#f8f9fa",
-      }}
-    >
+    <div className="table-page">
       <AdminSidebar />
 
-      <main
-  style={{
-    marginLeft: "247px",
-    width: "calc(100% - 247px)",
-    minHeight: "100vh",
-    padding: "35px 40px",
-    boxSizing: "border-box",
-    backgroundColor: "#f8f9fa",
-  }}
->
-        {/* =========================
-            HEADER
-        ========================= */}
+      <main className="table-main">
+        {/* HEADER */}
 
-        <div
-          style={{
-            display: "flex",
-            justifyContent:
-              "space-between",
-            alignItems: "center",
-            gap: "20px",
-            marginBottom: "25px",
-          }}
-        >
+        <header className="table-header">
           <div>
-            <h2
-              style={{
-                margin: 0,
-                fontWeight: "700",
-                color: "#222",
-              }}
-            >
-              Meja & QR
-            </h2>
+            <div className="table-eyebrow">
+              ADMINISTRATION / PENGELOLAAN MEJA
+            </div>
 
-            <p
-              style={{
-                marginTop: "6px",
-                marginBottom: 0,
-                color: "#777",
-              }}
-            >
-              Kelola meja dan QR Code untuk
-              pelanggan.
+            <h1>Meja & QR</h1>
+
+            <p>
+              Kelola meja restoran dan QR Code untuk memudahkan pelanggan
+              melakukan pemesanan.
             </p>
           </div>
 
           <button
+            type="button"
+            className="table-primary-button"
             onClick={openAddModal}
-            style={{
-              border: "none",
-              background: "#800000",
-              color: "#fff",
-              padding:
-                "11px 18px",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: "600",
-              whiteSpace: "nowrap",
-            }}
           >
-            + Tambah Meja
+            <span>＋</span>
+            Tambah Meja
           </button>
-        </div>
+        </header>
 
-        {/* =========================
-            ERROR
-        ========================= */}
+        {/* ERROR */}
 
         {error && (
-          <div
-            style={{
-              background: "#f8d7da",
-              color: "#842029",
-              padding:
-                "12px 15px",
-              borderRadius: "8px",
-              marginBottom: "20px",
-            }}
-          >
-            {error}
+          <div className="table-error">
+            <span className="table-error-icon">!</span>
+            <p>{error}</p>
+
+            <button
+              type="button"
+              onClick={() => setError("")}
+              aria-label="Tutup pesan error"
+            >
+              ×
+            </button>
           </div>
         )}
 
-        {/* =========================
-            TABLE CARD
-        ========================= */}
+        {/* STATISTIK */}
 
-        <div
-          style={{
-            background: "#fff",
-            borderRadius: "12px",
-            boxShadow:
-              "0 2px 10px rgba(0,0,0,0.05)",
-            overflow: "hidden",
-          }}
-        >
+        <section className="table-statistics">
+          <div className="table-stat-card">
+            <div className="table-stat-top">
+              <span>Total Meja</span>
+              <div className="table-stat-icon table-stat-icon-maroon">
+                ▦
+              </div>
+            </div>
+
+            <strong>{totalTables}</strong>
+            <small>Meja terdaftar</small>
+          </div>
+
+          <div className="table-stat-card">
+            <div className="table-stat-top">
+              <span>Total Kapasitas</span>
+              <div className="table-stat-icon table-stat-icon-gold">
+                ♙
+              </div>
+            </div>
+
+            <strong>{totalCapacity}</strong>
+            <small>Total tempat duduk</small>
+          </div>
+
+          <div className="table-stat-card">
+            <div className="table-stat-top">
+              <span>Rata-rata Kapasitas</span>
+              <div className="table-stat-icon table-stat-icon-soft">
+                ◷
+              </div>
+            </div>
+
+            <strong>{averageCapacity}</strong>
+            <small>Orang per meja</small>
+          </div>
+        </section>
+
+        {/* DAFTAR MEJA */}
+
+        <section className="table-content-card">
+          <div className="table-content-header">
+            <div>
+              <h2>Daftar Meja</h2>
+              <p>
+                Informasi meja dan QR Code restoran.
+              </p>
+            </div>
+
+            <span className="table-count-label">
+              {totalTables} Meja
+            </span>
+          </div>
+
           {loading ? (
-            <div
-              style={{
-                padding: "50px",
-                textAlign: "center",
-                color: "#777",
-              }}
-            >
-              Memuat data meja...
+            <div className="table-empty-state">
+              <div className="table-loading-spinner" />
+              <h3>Memuat data meja</h3>
+              <p>Sedang mengambil informasi meja...</p>
             </div>
           ) : tables.length === 0 ? (
-            <div
-              style={{
-                padding: "50px",
-                textAlign: "center",
-                color: "#777",
-              }}
-            >
-              Belum ada meja.
+            <div className="table-empty-state">
+              <div className="table-empty-icon">▦</div>
+              <h3>Belum ada meja</h3>
+              <p>
+                Tambahkan meja pertama untuk mulai menggunakan QR Code.
+              </p>
+
+              <button
+                type="button"
+                className="table-empty-button"
+                onClick={openAddModal}
+              >
+                ＋ Tambah Meja
+              </button>
             </div>
           ) : (
-            <div
-              style={{
-                overflowX: "auto",
-              }}
-            >
-              <table
-                style={{
-                  width: "100%",
-                  minWidth: "850px",
-                  borderCollapse:
-                    "collapse",
-                }}
-              >
+            <div className="table-table-wrapper">
+              <table className="table-data-table">
                 <thead>
-                  <tr
-                    style={{
-                      backgroundColor:
-                        "#800000",
-                      color: "#fff",
-                    }}
-                  >
-                    <th
-                      style={thStyle}
-                    >
-                      No
-                    </th>
-
-                    <th
-                      style={thStyle}
-                    >
-                      Nama Meja
-                    </th>
-
-                    <th
-                      style={thStyle}
-                    >
-                      Kode Meja
-                    </th>
-
-                    <th
-                      style={thStyle}
-                    >
-                      Kapasitas
-                    </th>
-
-                    <th
-                      style={thStyle}
-                    >
-                      QR Code
-                    </th>
-
-                    <th
-                      style={thStyle}
-                    >
-                      Aksi
-                    </th>
+                  <tr>
+                    <th>No.</th>
+                    <th>Nama Meja</th>
+                    <th>Kode Meja</th>
+                    <th>Kapasitas</th>
+                    <th>QR Code</th>
+                    <th>Aksi</th>
                   </tr>
                 </thead>
 
                 <tbody>
-                  {tables.map(
-                    (table, index) => (
-                      <tr
-                        key={table.id}
-                        style={{
-                          borderBottom:
-                            "1px solid #eee",
-                        }}
-                      >
-                        <td
-                          style={
-                            tdStyle
-                          }
-                        >
-                          {index + 1}
-                        </td>
+                  {tables.map((table, index) => (
+                    <tr key={table.id}>
+                      <td>
+                        <span className="table-row-number">
+                          {String(index + 1).padStart(2, "0")}
+                        </span>
+                      </td>
 
-                        <td
-                          style={
-                            tdStyle
-                          }
-                        >
-                          <strong>
-                            {table.name ||
-                              "-"}
-                          </strong>
-                        </td>
-
-                        <td
-                          style={
-                            tdStyle
-                          }
-                        >
-                          <span
-                            style={{
-                              display:
-                                "inline-block",
-                              background:
-                                "#f1f1f1",
-                              padding:
-                                "5px 9px",
-                              borderRadius:
-                                "6px",
-                              fontSize:
-                                "13px",
-                              fontWeight:
-                                "600",
-                            }}
-                          >
-                            {table.code ||
-                              "-"}
-                          </span>
-                        </td>
-
-                        <td
-                          style={
-                            tdStyle
-                          }
-                        >
-                          {table.capacity ||
-                            0}{" "}
-                          orang
-                        </td>
-
-                        <td
-                          style={
-                            tdStyle
-                          }
-                        >
-                          <button
-                            onClick={() =>
-                              handleShowQr(
-                                table
-                              )
-                            }
-                            style={{
-                              border:
-                                "none",
-                              background:
-                                "#800000",
-                              color:
-                                "#fff",
-                              padding:
-                                "8px 13px",
-                              borderRadius:
-                                "7px",
-                              cursor:
-                                "pointer",
-                              fontSize:
-                                "13px",
-                              fontWeight:
-                                "600",
-                            }}
-                          >
-                            Lihat QR
-                          </button>
-                        </td>
-
-                        <td
-                          style={
-                            tdStyle
-                          }
-                        >
-                          <div
-                            style={{
-                              display:
-                                "flex",
-                              gap: "8px",
-                              flexWrap:
-                                "wrap",
-                            }}
-                          >
-                            <button
-                              onClick={() =>
-                                openEditModal(
-                                  table
-                                )
-                              }
-                              style={{
-                                border:
-                                  "none",
-                                background:
-                                  "#f1f1f1",
-                                color:
-                                  "#333",
-                                padding:
-                                  "8px 12px",
-                                borderRadius:
-                                  "7px",
-                                cursor:
-                                  "pointer",
-                                fontSize:
-                                  "13px",
-                              }}
-                            >
-                              Edit
-                            </button>
-
-                            <button
-                              onClick={() =>
-                                handleDownloadQr(
-                                  table
-                                )
-                              }
-                              style={{
-                                border:
-                                  "none",
-                                background:
-                                  "#e8f1ff",
-                                color:
-                                  "#0d6efd",
-                                padding:
-                                  "8px 12px",
-                                borderRadius:
-                                  "7px",
-                                cursor:
-                                  "pointer",
-                                fontSize:
-                                  "13px",
-                              }}
-                            >
-                              Download QR
-                            </button>
-
-                            <button
-                              onClick={() =>
-                                handleDelete(
-                                  table
-                                )
-                              }
-                              style={{
-                                border:
-                                  "none",
-                                background:
-                                  "#f8d7da",
-                                color:
-                                  "#842029",
-                                padding:
-                                  "8px 12px",
-                                borderRadius:
-                                  "7px",
-                                cursor:
-                                  "pointer",
-                                fontSize:
-                                  "13px",
-                              }}
-                            >
-                              Hapus
-                            </button>
+                      <td>
+                        <div className="table-name-cell">
+                          <div className="table-name-icon">
+                            ▦
                           </div>
-                        </td>
-                      </tr>
-                    )
-                  )}
+
+                          <strong>{table.name || "-"}</strong>
+                        </div>
+                      </td>
+
+                      <td>
+                        <span className="table-code-label">
+                          {table.code || "-"}
+                        </span>
+                      </td>
+
+                      <td>
+                        <span className="table-capacity-label">
+                          <span>♙</span>
+                          {table.capacity || 0} orang
+                        </span>
+                      </td>
+
+                      <td>
+                        <button
+                          type="button"
+                          className="table-qr-button"
+                          onClick={() => handleShowQr(table)}
+                        >
+                          <span>▦</span>
+                          Lihat QR
+                        </button>
+                      </td>
+
+                      <td>
+                        <div className="table-action-group">
+                          <button
+                            type="button"
+                            className="table-action-button table-edit-button"
+                            onClick={() => openEditModal(table)}
+                          >
+                            Edit
+                          </button>
+
+                          <button
+                            type="button"
+                            className="table-action-button table-download-button"
+                            onClick={() => handleDownloadQr(table)}
+                          >
+                            ↓ QR
+                          </button>
+
+                          <button
+                            type="button"
+                            className="table-action-button table-delete-button"
+                            onClick={() => handleDelete(table)}
+                          >
+                            Hapus
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
           )}
-        </div>
+
+          {!loading && tables.length > 0 && (
+            <div className="table-content-footer">
+              <span>
+                Menampilkan <strong>{tables.length}</strong> meja
+              </span>
+
+              <span>Pengelolaan meja restoran</span>
+            </div>
+          )}
+        </section>
       </main>
 
-      {/* =========================
-          MODAL TAMBAH / EDIT
-      ========================= */}
+      {/* =====================================
+          MODAL TAMBAH / EDIT MEJA
+      ===================================== */}
 
       {showModal && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background:
-              "rgba(0,0,0,0.5)",
-            display: "flex",
-            justifyContent:
-              "center",
-            alignItems: "center",
-            padding: "20px",
-            zIndex: 9999,
-          }}
+          className="table-modal-overlay"
+          onClick={closeModal}
         >
           <div
-            style={{
-              background: "#fff",
-              width: "100%",
-              maxWidth: "500px",
-              borderRadius: "15px",
-              padding: "28px",
-              boxSizing: "border-box",
-            }}
+            className="table-modal"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent:
-                  "space-between",
-                alignItems: "center",
-                marginBottom: "22px",
-              }}
-            >
-              <h4
-                style={{
-                  margin: 0,
-                  fontWeight: "700",
-                }}
-              >
-                {editingTable
-                  ? "Edit Meja"
-                  : "Tambah Meja"}
-              </h4>
+            <div className="table-modal-header">
+              <div>
+                <div className="table-modal-eyebrow">
+                  PENGELOLAAN MEJA
+                </div>
+
+                <h2>
+                  {editingTable ? "Edit Meja" : "Tambah Meja"}
+                </h2>
+
+                <p>
+                  {editingTable
+                    ? "Perbarui informasi meja restoran."
+                    : "Masukkan informasi meja baru."}
+                </p>
+              </div>
 
               <button
+                type="button"
+                className="table-modal-close"
                 onClick={closeModal}
                 disabled={saving}
-                style={{
-                  border: "none",
-                  background:
-                    "#f1f1f1",
-                  width: "38px",
-                  height: "38px",
-                  borderRadius:
-                    "50%",
-                  cursor: "pointer",
-                  fontSize: "20px",
-                }}
+                aria-label="Tutup modal"
               >
                 ×
               </button>
             </div>
 
-            <form
-              onSubmit={handleSubmit}
-            >
-              {/* NAMA */}
-              <div
-                style={{
-                  marginBottom:
-                    "16px",
-                }}
-              >
-                <label
-                  style={
-                    labelStyle
-                  }
-                >
-                  Nama Meja
-                </label>
+            <form onSubmit={handleSubmit}>
+              <div className="table-form-body">
+                <div className="table-form-group">
+                  <label htmlFor="table-name">
+                    Nama Meja
+                  </label>
 
-                <input
-                  type="text"
-                  name="name"
-                  value={form.name}
-                  onChange={
-                    handleChange
-                  }
-                  placeholder="Contoh: Table 01"
-                  style={
-                    inputStyle
-                  }
-                />
+                  <input
+                    id="table-name"
+                    type="text"
+                    name="name"
+                    value={form.name}
+                    onChange={handleChange}
+                    placeholder="Contoh: Table 01"
+                    required
+                  />
+                </div>
+
+                <div className="table-form-group">
+                  <label htmlFor="table-code">
+                    Kode Meja
+                  </label>
+
+                  <input
+                    id="table-code"
+                    type="text"
+                    name="code"
+                    value={form.code}
+                    onChange={handleChange}
+                    placeholder="Contoh: HOSHI-001"
+                    required
+                  />
+
+                  <small>
+                    Kode ini digunakan pada QR Code meja.
+                  </small>
+                </div>
+
+                <div className="table-form-group">
+                  <label htmlFor="table-capacity">
+                    Kapasitas
+                  </label>
+
+                  <input
+                    id="table-capacity"
+                    type="number"
+                    name="capacity"
+                    min="1"
+                    max="10"
+                    value={form.capacity}
+                    onChange={handleChange}
+                    required
+                  />
+
+                  <small>
+                    Kapasitas minimal 1 dan maksimal 10 orang.
+                  </small>
+                </div>
+
+                <div className="table-form-information">
+                  <span>i</span>
+                  <p>
+                    Setiap meja akan memiliki QR Code tersendiri yang dapat
+                    dipindai pelanggan untuk membuka menu restoran.
+                  </p>
+                </div>
               </div>
 
-              {/* KODE */}
-              <div
-                style={{
-                  marginBottom:
-                    "16px",
-                }}
-              >
-                <label
-                  style={
-                    labelStyle
-                  }
-                >
-                  Kode Meja
-                </label>
-
-                <input
-                  type="text"
-                  name="code"
-                  value={form.code}
-                  onChange={
-                    handleChange
-                  }
-                  placeholder="Contoh: HOSHI-001"
-                  style={{
-                    ...inputStyle,
-                    textTransform:
-                      "uppercase",
-                  }}
-                />
-
-                <small
-                  style={{
-                    display:
-                      "block",
-                    marginTop:
-                      "6px",
-                    color: "#777",
-                  }}
-                >
-                  Kode ini digunakan
-                  pada QR Code meja.
-                </small>
-              </div>
-
-              {/* KAPASITAS */}
-              <div
-                style={{
-                  marginBottom:
-                    "25px",
-                }}
-              >
-                <label
-                  style={
-                    labelStyle
-                  }
-                >
-                  Kapasitas
-                </label>
-
-                <input
-                  type="number"
-                  name="capacity"
-                  min="1"
-                  max="10"
-                  value={
-                    form.capacity
-                  }
-                  onChange={
-                    handleChange
-                  }
-                  style={
-                    inputStyle
-                  }
-                />
-
-                <small
-                  style={{
-                    display:
-                      "block",
-                    marginTop:
-                      "6px",
-                    color: "#777",
-                  }}
-                >
-                  Maksimal 10 orang.
-                </small>
-              </div>
-
-              {/* BUTTON */}
-              <div
-                style={{
-                  display:
-                    "flex",
-                  justifyContent:
-                    "flex-end",
-                  gap: "10px",
-                }}
-              >
+              <div className="table-modal-footer">
                 <button
                   type="button"
-                  onClick={
-                    closeModal
-                  }
+                  className="table-secondary-button"
+                  onClick={closeModal}
                   disabled={saving}
-                  style={{
-                    border:
-                      "1px solid #ddd",
-                    background:
-                      "#fff",
-                    color:
-                      "#333",
-                    padding:
-                      "10px 18px",
-                    borderRadius:
-                      "8px",
-                    cursor:
-                      "pointer",
-                    fontWeight:
-                      "600",
-                  }}
                 >
                   Batal
                 </button>
 
                 <button
                   type="submit"
+                  className="table-submit-button"
                   disabled={saving}
-                  style={{
-                    border: "none",
-                    background:
-                      "#800000",
-                    color:
-                      "#fff",
-                    padding:
-                      "10px 18px",
-                    borderRadius:
-                      "8px",
-                    cursor:
-                      "pointer",
-                    fontWeight:
-                      "600",
-                    opacity:
-                      saving
-                        ? 0.6
-                        : 1,
-                  }}
                 >
                   {saving
                     ? "Menyimpan..."
@@ -945,253 +663,91 @@ function TablePage() {
         </div>
       )}
 
-      {/* =========================
-          MODAL QR
-      ========================= */}
+      {/* =====================================
+          MODAL QR CODE
+      ===================================== */}
 
       {showQrModal && (
         <div
-          style={{
-            position: "fixed",
-            inset: 0,
-            background:
-              "rgba(0,0,0,0.6)",
-            display: "flex",
-            justifyContent:
-              "center",
-            alignItems: "center",
-            padding: "20px",
-            zIndex: 10000,
-          }}
+          className="table-modal-overlay table-qr-overlay"
+          onClick={closeQrModal}
         >
           <div
-            style={{
-              background: "#fff",
-              width: "100%",
-              maxWidth: "450px",
-              borderRadius: "15px",
-              padding: "28px",
-              boxSizing:
-                "border-box",
-              textAlign: "center",
-            }}
+            className="table-qr-modal"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent:
-                  "space-between",
-                alignItems: "center",
-                marginBottom:
-                  "20px",
-              }}
-            >
-              <div
-                style={{
-                  textAlign:
-                    "left",
-                }}
-              >
-                <h4
-                  style={{
-                    margin: 0,
-                    fontWeight:
-                      "700",
-                  }}
-                >
-                  QR Meja
-                </h4>
-
-                <div
-                  style={{
-                    marginTop:
-                      "5px",
-                    color: "#777",
-                  }}
-                >
-                  {selectedQrTable?.name ||
-                    "-"}
+            <div className="table-modal-header">
+              <div>
+                <div className="table-modal-eyebrow">
+                  QR CODE RESTORAN
                 </div>
+
+                <h2>QR Meja</h2>
+
+                <p>
+                  {selectedQrTable?.name || "-"}
+                </p>
               </div>
 
               <button
-                onClick={
-                  closeQrModal
-                }
-                style={{
-                  border: "none",
-                  background:
-                    "#f1f1f1",
-                  width: "38px",
-                  height: "38px",
-                  borderRadius:
-                    "50%",
-                  cursor:
-                    "pointer",
-                  fontSize:
-                    "20px",
-                }}
+                type="button"
+                className="table-modal-close"
+                onClick={closeQrModal}
+                aria-label="Tutup QR"
               >
                 ×
               </button>
             </div>
 
-            {/* QR */}
-            <div
-              style={{
-                minHeight:
-                  "300px",
-                display:
-                  "flex",
-                justifyContent:
-                  "center",
-                alignItems:
-                  "center",
-                border:
-                  "1px solid #eee",
-                borderRadius:
-                  "10px",
-                background:
-                  "#fafafa",
-                padding:
-                  "20px",
-              }}
-            >
+            <div className="table-qr-preview">
               {qrLoading ? (
-                <div
-                  style={{
-                    color: "#777",
-                  }}
-                >
-                  Memuat QR...
+                <div className="table-qr-loading">
+                  <div className="table-loading-spinner" />
+                  <p>Memuat QR Code...</p>
                 </div>
               ) : qrImage ? (
                 <img
                   src={qrImage}
                   alt={`QR ${selectedQrTable?.name || "Meja"}`}
-                  style={{
-                    width:
-                      "280px",
-                    height:
-                      "280px",
-                    objectFit:
-                      "contain",
-                  }}
                 />
               ) : (
-                <div
-                  style={{
-                    color: "#777",
-                  }}
-                >
-                  QR tidak tersedia.
+                <div className="table-qr-unavailable">
+                  <span>▦</span>
+                  <p>QR Code tidak tersedia.</p>
                 </div>
               )}
             </div>
 
-            {/* INFO */}
             {selectedQrTable && (
-              <div
-                style={{
-                  marginTop:
-                    "18px",
-                  marginBottom:
-                    "18px",
-                  background:
-                    "#f8f9fa",
-                  padding:
-                    "12px",
-                  borderRadius:
-                    "8px",
-                }}
-              >
-                <div
-                  style={{
-                    fontSize:
-                      "13px",
-                    color:
-                      "#777",
-                  }}
-                >
-                  Kode Meja
-                </div>
-
-                <strong>
-                  {
-                    selectedQrTable.code
-                  }
-                </strong>
+              <div className="table-qr-information">
+                <span>Kode Meja</span>
+                <strong>{selectedQrTable.code || "-"}</strong>
               </div>
             )}
 
-            {/* BUTTON DOWNLOAD */}
-            {selectedQrTable && (
+            <div className="table-qr-footer">
               <button
-                onClick={() =>
-                  handleDownloadQr(
-                    selectedQrTable
-                  )
-                }
-                style={{
-                  width: "100%",
-                  border: "none",
-                  background:
-                    "#800000",
-                  color: "#fff",
-                  padding:
-                    "11px 18px",
-                  borderRadius:
-                    "8px",
-                  cursor:
-                    "pointer",
-                  fontWeight:
-                    "600",
-                }}
+                type="button"
+                className="table-secondary-button"
+                onClick={closeQrModal}
               >
-                Download QR
+                Tutup
               </button>
-            )}
+
+              <button
+                type="button"
+                className="table-submit-button"
+                onClick={() => handleDownloadQr(selectedQrTable)}
+                disabled={qrLoading || !qrImage}
+              >
+                ↓ Download QR
+              </button>
+            </div>
           </div>
         </div>
       )}
     </div>
   );
 }
-
-// =========================
-// STYLE
-// =========================
-
-const thStyle = {
-  padding: "15px 14px",
-  textAlign: "left",
-  fontSize: "13px",
-  whiteSpace: "nowrap",
-};
-
-const tdStyle = {
-  padding: "15px 14px",
-  fontSize: "14px",
-  color: "#333",
-  verticalAlign: "middle",
-};
-
-const labelStyle = {
-  display: "block",
-  fontSize: "14px",
-  fontWeight: "600",
-  color: "#333",
-  marginBottom: "7px",
-};
-
-const inputStyle = {
-  width: "100%",
-  padding: "11px 13px",
-  border: "1px solid #ddd",
-  borderRadius: "8px",
-  outline: "none",
-  boxSizing: "border-box",
-  fontSize: "14px",
-};
 
 export default TablePage;

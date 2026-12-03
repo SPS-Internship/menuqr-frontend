@@ -131,6 +131,7 @@ function MenuDetailPage() {
           </div>
 
           <h1 className="detail-loading-brand">Hoshi Ramen</h1>
+
           <p className="detail-loading-text">Memuat menu...</p>
         </div>
       </main>
@@ -146,7 +147,9 @@ function MenuDetailPage() {
       <main className="detail-error-screen">
         <div className="detail-error-card">
           <span className="detail-error-icon">!</span>
+
           <h2>Oops, ada kendala</h2>
+
           <p>{error}</p>
 
           <Link to={`/menu/${slug}`} className="detail-error-button">
@@ -162,7 +165,9 @@ function MenuDetailPage() {
       <main className="detail-error-screen">
         <div className="detail-error-card">
           <span className="detail-error-icon">!</span>
+
           <h2>Menu Tidak Ditemukan</h2>
+
           <p>Maaf, menu yang kamu cari tidak tersedia.</p>
 
           <Link to={`/menu/${slug}`} className="detail-error-button">
@@ -179,13 +184,11 @@ function MenuDetailPage() {
 
   const menuPrice = Number(menu.price) || 0;
 
-  const variantPrice = selectedVariant
-    ? Number(selectedVariant.price) || 0
-    : 0;
+  const variantPrice = selectedVariant ? Number(selectedVariant.price) || 0 : 0;
 
   const addonPrice = selectedAddons.reduce(
     (total, addon) => total + (Number(addon.price) || 0),
-    0
+    0,
   );
 
   const unitPrice = menuPrice + variantPrice + addonPrice;
@@ -208,7 +211,7 @@ function MenuDetailPage() {
     if (checked) {
       setSelectedAddons((currentAddons) => {
         const alreadySelected = currentAddons.some(
-          (item) => item.id === addon.id
+          (item) => item.id === addon.id,
         );
 
         if (alreadySelected) return currentAddons;
@@ -217,7 +220,7 @@ function MenuDetailPage() {
       });
     } else {
       setSelectedAddons((currentAddons) =>
-        currentAddons.filter((item) => item.id !== addon.id)
+        currentAddons.filter((item) => item.id !== addon.id),
       );
     }
   };
@@ -236,6 +239,10 @@ function MenuDetailPage() {
       menuId: menu.id,
       restaurantId: menu.restaurant_id,
       name: menu.name,
+
+      // FOTO MENU
+      image_url: menu.image_url,
+
       price: menuPrice,
       variant: selectedVariant,
       addons: selectedAddons,
@@ -244,6 +251,9 @@ function MenuDetailPage() {
     };
 
     console.log("Menu yang ditambahkan ke cart:", cartItem);
+
+    console.log("DATA MENU:", menu);
+    console.log("URL GAMBAR:", menu.image_url);
 
     addToCart(cartItem);
 
@@ -261,6 +271,7 @@ function MenuDetailPage() {
   return (
     <main className="detail-page">
       {/* HEADER */}
+
       <header className="detail-header">
         <div className="detail-header-inner">
           <Link to={menuBackLink} className="detail-brand">
@@ -279,15 +290,19 @@ function MenuDetailPage() {
       </header>
 
       {/* KONTEN DETAIL */}
+
       <div className="detail-container">
         <div className="detail-breadcrumb">
           <Link to={menuBackLink}>Menu</Link>
+
           <span>/</span>
+
           <span>{menu.name}</span>
         </div>
 
         <div className="detail-layout">
           {/* GAMBAR MENU */}
+
           <div className="detail-image-column">
             <div className="detail-image-wrapper">
               {menu.image_url ? (
@@ -303,13 +318,12 @@ function MenuDetailPage() {
                 </div>
               )}
 
-              <div className="detail-image-tag">
-                Hoshi Ramen
-              </div>
+              <div className="detail-image-tag">Hoshi Ramen</div>
             </div>
           </div>
 
           {/* INFORMASI MENU */}
+
           <div className="detail-info">
             <div className="detail-heading">
               <span className="detail-label">HOSHI RAMEN MENU</span>
@@ -322,14 +336,14 @@ function MenuDetailPage() {
 
               <div className="detail-price">
                 <span>Harga mulai dari</span>
-                <strong>
-                  Rp {menuPrice.toLocaleString("id-ID")}
-                </strong>
+
+                <strong>Rp {menuPrice.toLocaleString("id-ID")}</strong>
               </div>
             </div>
 
             <div className="detail-options">
               {/* VARIANT */}
+
               {variants.length > 0 && (
                 <section className="detail-section">
                   <div className="detail-section-title">
@@ -343,8 +357,7 @@ function MenuDetailPage() {
 
                   <div className="variant-list">
                     {variants.map((variant) => {
-                      const isSelected =
-                        selectedVariant?.id === variant.id;
+                      const isSelected = selectedVariant?.id === variant.id;
 
                       const price = Number(variant.price) || 0;
 
@@ -365,6 +378,7 @@ function MenuDetailPage() {
 
                           <span className="variant-info">
                             <strong>{variant.name}</strong>
+
                             <small>
                               {price > 0
                                 ? `+ Rp ${price.toLocaleString("id-ID")}`
@@ -373,9 +387,7 @@ function MenuDetailPage() {
                           </span>
 
                           {isSelected && (
-                            <span className="variant-selected-icon">
-                              ✓
-                            </span>
+                            <span className="variant-selected-icon">✓</span>
                           )}
                         </button>
                       );
@@ -383,14 +395,13 @@ function MenuDetailPage() {
                   </div>
 
                   {variantError && (
-                    <p className="detail-validation-error">
-                      {variantError}
-                    </p>
+                    <p className="detail-validation-error">{variantError}</p>
                   )}
                 </section>
               )}
 
               {/* ADDON */}
+
               {addons.length > 0 && (
                 <section className="detail-section">
                   <div className="detail-section-title">
@@ -405,7 +416,7 @@ function MenuDetailPage() {
                   <div className="addon-list">
                     {addons.map((addon) => {
                       const isSelected = selectedAddons.some(
-                        (item) => item.id === addon.id
+                        (item) => item.id === addon.id,
                       );
 
                       return (
@@ -429,10 +440,11 @@ function MenuDetailPage() {
 
                           <span className="addon-info">
                             <strong>{addon.name}</strong>
+
                             <small>
                               + Rp{" "}
                               {(Number(addon.price) || 0).toLocaleString(
-                                "id-ID"
+                                "id-ID",
                               )}
                             </small>
                           </span>
@@ -444,6 +456,7 @@ function MenuDetailPage() {
               )}
 
               {/* JUMLAH */}
+
               <section className="detail-section detail-quantity-section">
                 <div className="detail-section-title">
                   <div>
@@ -469,9 +482,7 @@ function MenuDetailPage() {
                   <button
                     type="button"
                     aria-label="Tambah jumlah"
-                    onClick={() =>
-                      setQuantity((current) => current + 1)
-                    }
+                    onClick={() => setQuantity((current) => current + 1)}
                   >
                     +
                   </button>
@@ -480,27 +491,30 @@ function MenuDetailPage() {
             </div>
 
             {/* RINGKASAN TOTAL */}
+
             <div className="detail-total">
               <div className="detail-total-info">
                 <span>Total Pesanan</span>
+
                 <small>
                   {quantity} item{quantity > 1 ? "s" : ""}
                 </small>
               </div>
 
-              <strong>
-                Rp {totalPrice.toLocaleString("id-ID")}
-              </strong>
+              <strong>Rp {totalPrice.toLocaleString("id-ID")}</strong>
             </div>
 
             {/* TOMBOL KERANJANG */}
+
             <button
               type="button"
               className="detail-cart-button"
               onClick={handleAddToCart}
             >
               <span className="detail-cart-icon">＋</span>
+
               <span>Tambah ke Keranjang</span>
+
               <span className="detail-cart-price">
                 Rp {totalPrice.toLocaleString("id-ID")}
               </span>
